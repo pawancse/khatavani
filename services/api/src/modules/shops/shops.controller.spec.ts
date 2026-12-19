@@ -2,6 +2,7 @@ import { ShopRole } from '@prisma/client';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { Shop } from '@prisma/client';
 import type { KeycloakTokenPayload } from '../../common/guards/keycloak-auth.guard';
+import { ROLES_METADATA, SHOP_ROLES_METADATA } from '../../common/decorators/roles.decorator';
 import { PrismaService } from '../../database/prisma.service';
 import type { ShopMembership } from './shop.repository';
 import { CreateShopDto } from './dto/create-shop.dto';
@@ -44,6 +45,17 @@ const makeMembership = (): ShopMembership =>
 describe('ShopsController', () => {
   let controller: ShopsController;
   let shops: jest.Mocked<ShopService>;
+
+  it.each(['update', 'remove', 'addMember', 'updateMember', 'removeMember'] as const)(
+    'authorizes %s using the current shop role rather than a realm role',
+    (method) => {
+      const handler = ShopsController.prototype[method];
+      expect(Reflect.getMetadata(SHOP_ROLES_METADATA, handler)).toEqual([
+        ShopRole.SHOPKEEPER,
+      ]);
+      expect(Reflect.getMetadata(ROLES_METADATA, handler)).toBeUndefined();
+    },
+  );
 
   beforeEach(async () => {
     const mockService: jest.Mocked<ShopService> = {

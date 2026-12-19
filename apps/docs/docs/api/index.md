@@ -44,7 +44,7 @@ All errors follow this shape:
 | ------ | ---------- | ------------------------------------------------------------------------------------------- |
 | `GET`  | `/auth/me` | Returns the persisted/available user profile, realm roles, and `shopId` claim when present. |
 
-The API uses a global `KeycloakAuthGuard`. Requests need `Authorization: Bearer <token>`; missing, malformed, incorrectly signed, unsupported-algorithm, or wrong-issuer tokens receive `401 Unauthorized`.
+The API uses a global `KeycloakAuthGuard`. Requests need `Authorization: Bearer <token>`; the token must be a Keycloak access token (`typ: Bearer`) with the configured API audience. Missing, malformed, incorrectly signed, unsupported-algorithm, wrong-issuer, wrong-audience, or non-access tokens receive `401 Unauthorized`.
 
 ### Shops
 
@@ -62,7 +62,7 @@ All `/shops` routes require a valid bearer token. Shop-scoped routes use `Tenant
 | `PATCH`  | `/shops/:shopId/members/:keycloakSub` | Active shopkeepers, `support`, or `super_admin`; changes an active member role.                      |
 | `DELETE` | `/shops/:shopId/members/:keycloakSub` | Active shopkeepers, `support`, or `super_admin`; deactivates an active membership.                   |
 
-Shop IDs are validated as UUIDs; `keycloakSub` is a Keycloak subject identifier. Shop mutations require both the `shopkeeper` realm role and an active `SHOPKEEPER` membership; platform staff bypass the membership-role check but still need any explicitly declared realm role. Duplicate shop slug/GSTIN values return `409 Conflict`; missing shops or target membership resources return `404 Not Found`; invalid identifiers or updates return `400 Bad Request`; inactive tenant membership and role failures return `403 Forbidden`.
+Shop IDs are validated as UUIDs; `keycloakSub` is a Keycloak subject identifier. Shop-scoped mutations require an active `SHOPKEEPER` membership; platform staff bypass the membership-role check. Creating a shop requires a declared realm role. Duplicate shop slug/GSTIN values return `409 Conflict`; missing shops or target membership resources return `404 Not Found`; invalid identifiers or updates return `400 Bad Request`; inactive tenant membership and role failures return `403 Forbidden`.
 
 ### Task 8 verification
 

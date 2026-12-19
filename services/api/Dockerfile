@@ -44,6 +44,8 @@ COPY packages/gst-utils/package*.json ./packages/gst-utils/
 
 RUN npm ci --workspace=services/api --workspace=packages/shared-types --workspace=packages/gst-utils --omit=dev
 
+RUN npm run db:generate --workspace=services/api
+
 # Copy built artifacts from builder
 COPY --from=builder /app/services/api/dist ./services/api/dist
 COPY --from=builder /app/packages/shared-types/dist ./packages/shared-types/dist

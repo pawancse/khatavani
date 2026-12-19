@@ -100,7 +100,7 @@ services:
     healthcheck:
       # The Keycloak image ships without curl/wget; probe the realm endpoint
       # over raw TCP. The /auth prefix matches KC_HTTP_RELATIVE_PATH.
-      test: ['CMD-SHELL', '{ printf "GET /auth/realms/khatavani HTTP/1.0\r\nHost: localhost\r\n\r\n" >&0; grep -q " 200 "; } 0<>/dev/tcp/localhost:8080']
+      test: ['CMD', '/bin/bash', '-c', '{ printf "GET /auth/realms/khatavani HTTP/1.0\r\nHost: localhost\r\n\r\n" >&0; grep -q " 200 "; } 0<>/dev/tcp/localhost/8080']
       interval: 30s
       timeout: 10s
       retries: 10

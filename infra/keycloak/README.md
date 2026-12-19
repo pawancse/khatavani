@@ -18,8 +18,15 @@ imported automatically:
 - `khatavani-mobile` — public client, authorization-code + PKCE (S256), for the
   React Native app. Redirect URIs use the custom scheme
   `in.khatavani.mobile:/callback` and `in.khatavani.mobile:/logout`.
-- A `shop_id` user-attribute → token-claim protocol mapper on both clients,
-  consumed by the API's `TenantGuard`.
+- An API audience mapper on both clients adds `khatavani-api` to access tokens,
+  but not ID tokens. The API requires this audience and `typ: Bearer`.
+- A legacy `shop_id` user-attribute token mapper; tenant access is checked
+  against active database memberships rather than this claim.
+
+Realm import is skipped when the realm already exists. Before deploying the
+audience check to an existing environment, add the `api-audience` mapper shown
+in the export to both clients and issue fresh access tokens. Configure
+`KEYCLOAK_CLIENT_ID` to match the mapped API audience.
 
 ## First-run setup
 

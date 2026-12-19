@@ -15,9 +15,17 @@ Khatavani runs on a single EC2 t2.micro (ap-south-1) during development and beta
 | Logs               | CloudWatch              | 30-day retention, 3 log groups        |
 | Access             | SSM Session Manager     | No SSH port required                  |
 
-All infrastructure is managed by the AWS CDK stack at `infra/aws/`. Deploy with:
+All infrastructure is managed by the AWS CDK stack at `infra/aws/`. Before
+deploying, obtain the required AWS cost approval and create the password
+parameter for the same stage that will be deployed:
 
 ```bash
+aws ssm put-parameter \
+  --name "/khatavani/dev/rds/password" \
+  --value "$(openssl rand -base64 32)" \
+  --type SecureString \
+  --region ap-south-1
+
 export CDK_DEFAULT_ACCOUNT=<your-account-id>
 export CDK_DEFAULT_REGION=ap-south-1
 cd infra/aws
@@ -34,17 +42,7 @@ unapproved port-22 ingress rules.
 
 After CDK creates the EC2 instance:
 
-1. **Create the RDS password** in SSM (one-time):
-
-   ```bash
-   aws ssm put-parameter \
-     --name "/khatavani/prod/rds/password" \
-     --value "$(openssl rand -base64 32)" \
-     --type SecureString \
-     --region ap-south-1
-   ```
-
-2. **Populate runtime parameters** under `/khatavani/prod/runtime/`:
+1. **Populate runtime parameters** under the matching stage, such as `/khatavani/prod/runtime/`:
 
    ```bash
    aws ssm put-parameter --name "/khatavani/prod/runtime/DATABASE_URL" \
@@ -53,18 +51,21 @@ After CDK creates the EC2 instance:
    # Repeat for KEYCLOAK_URL, KEYCLOAK_REALM, KEYCLOAK_CLIENT_SECRET, etc.
    ```
 
-3. **Obtain the SSL certificate** via Certbot (one-time):
+2. **Obtain the SSL certificate** via Certbot (one-time):
 
    ```bash
    # Connect via SSM Session Manager
    aws ssm start-session --target <instance-id> --region ap-south-1
 
    # On the EC2 instance
-   docker run --rm -p 80:80 certbot/certbot certonly \
+   docker run --rm -p 80:80 \
+     -v khatavani_certbot_certs:/etc/letsencrypt \
+     -v khatavani_certbot_webroot:/var/www/certbot \
+     certbot/certbot certonly \
      --standalone -d khatavani.in --email admin@khatavani.in --agree-tos
    ```
 
-4. **Configure GitHub secrets** (used by the current SSH-based deployment workflow):
+3. **Configure GitHub secrets** (used by the current SSH-based deployment workflow):
    - `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`
    - `EC2_HOST` — public IP from CDK output `KhatavaniEc2PublicIp-prod`
    - `EC2_SSH_KEY` — private key for ec2-user

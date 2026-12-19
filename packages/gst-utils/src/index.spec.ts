@@ -56,6 +56,18 @@ describe('gst-utils', () => {
       const { taxableValuePaise, gstPaise } = splitGstInclusive(inclusive, 1800);
       expect(taxableValuePaise + gstPaise).toBe(inclusive);
     });
+
+    it.each([-10000, -1, 10001, 1.5, NaN, Infinity])(
+      'should reject invalid tax rate %s',
+      (rate) => {
+        expect(() => splitGstInclusive(10000, rate)).toThrow('taxRateBps');
+      },
+    );
+
+    it.each([0, 10000])('should accept boundary tax rate %s', (rate) => {
+      const { taxableValuePaise, gstPaise } = splitGstInclusive(10000, rate);
+      expect(taxableValuePaise + gstPaise).toBe(10000);
+    });
   });
 
   describe('formatRupees', () => {

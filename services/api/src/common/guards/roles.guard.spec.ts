@@ -174,6 +174,28 @@ describe('RolesGuard', () => {
     expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
   });
 
+  it('allows a promoted shopkeeper without a shopkeeper realm role', () => {
+    class Handler {
+      @ShopRoles(ShopRole.SHOPKEEPER)
+      handle(): void {}
+    }
+    const context = makeContext(
+      {
+        user: {
+          iss: 'http://localhost:8080/realms/khatavani',
+          sub: 'user-1',
+          exp: 0,
+          iat: 0,
+          realm_access: { roles: ['customer'] },
+        },
+        shopMembership: { shopId: 'shop-1', role: ShopRole.SHOPKEEPER },
+      },
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      Handler.prototype.handle,
+    );
+    expect(guard.canActivate(context)).toBe(true);
+  });
+
   it('requires TenantGuard to attach membership before shop role checks', () => {
     class Handler {
       @ShopRoles(ShopRole.SHOPKEEPER)

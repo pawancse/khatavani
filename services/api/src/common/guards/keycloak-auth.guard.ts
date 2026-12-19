@@ -57,6 +57,7 @@ const REQUIRED_ALGORITHM = 'RS256';
 @Injectable()
 export class KeycloakAuthGuard implements CanActivate {
   private readonly issuer: string;
+  private readonly audience: string;
   private readonly jwksClient: ReturnType<typeof jwks>;
 
   constructor(
@@ -65,6 +66,7 @@ export class KeycloakAuthGuard implements CanActivate {
   ) {
     const realm = this.requireSetting(configService, 'KEYCLOAK_REALM');
     const baseUrl = this.requireSetting(configService, 'KEYCLOAK_URL').replace(/\/+$/, '');
+    this.audience = this.requireSetting(configService, 'KEYCLOAK_CLIENT_ID');
     this.issuer = `${baseUrl}/realms/${realm}`;
     this.jwksClient = jwks({
       jwksUri: `${this.issuer}/protocol/openid-connect/certs`,
@@ -135,10 +137,15 @@ export class KeycloakAuthGuard implements CanActivate {
 
   private verifyToken(token: string, publicKey: string): KeycloakTokenPayload {
     try {
-      return verify(token, publicKey, {
+      const payload = verify(token, publicKey, {
         algorithms: [REQUIRED_ALGORITHM],
         issuer: this.issuer,
-      }) as KeycloakTokenPayload;
+        audience: this.audience,
+      });
+      if (typeof payload === 'string' || payload.typ !== 'Bearer') {
+        throw new UnauthorizedException('An access token is required');
+      }
+      return payload as KeycloakTokenPayload;
     } catch (error) {
       throw new UnauthorizedException(`Token validation failed: ${errorMessage(error)}`);
     }

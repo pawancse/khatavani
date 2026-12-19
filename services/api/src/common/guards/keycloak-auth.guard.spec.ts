@@ -46,15 +46,17 @@ function makeConfig(overrides: Record<string, string> = {}): ConfigService {
   return new ConfigService({
     KEYCLOAK_URL: 'http://localhost:8080',
     KEYCLOAK_REALM: 'khatavani',
+    KEYCLOAK_CLIENT_ID: 'khatavani-api',
     ...overrides,
   });
 }
 
 function signToken(payload: Record<string, unknown>, kid = 'test-kid'): string {
-  return jwt.sign(payload, signingKey.privateKeyPem, {
+  return jwt.sign({ typ: 'Bearer', ...payload }, signingKey.privateKeyPem, {
     algorithm: 'RS256',
     keyid: kid,
     issuer: ISSUER,
+    audience: 'khatavani-api',
   });
 }
 
@@ -85,6 +87,12 @@ describe('KeycloakAuthGuard', () => {
       expect(
         () => new KeycloakAuthGuard(makeConfig({ KEYCLOAK_REALM: '' }), new Reflector()),
       ).toThrow('Missing required configuration: KEYCLOAK_REALM');
+    });
+
+    it('should throw when KEYCLOAK_CLIENT_ID is missing', () => {
+      expect(
+        () => new KeycloakAuthGuard(makeConfig({ KEYCLOAK_CLIENT_ID: '' }), new Reflector()),
+      ).toThrow('Missing required configuration: KEYCLOAK_CLIENT_ID');
     });
 
     it('should strip trailing slashes from KEYCLOAK_URL', () => {
@@ -186,6 +194,27 @@ describe('KeycloakAuthGuard', () => {
         keyid: 'test-kid',
         issuer: 'http://evil.example.com/realms/khatavani',
       });
+      const request: Partial<AuthenticatedRequest> = {
+        headers: { authorization: `Bearer ${token}` },
+      };
+      await expect(guard.canActivate(makeContext(request))).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should reject an access token for a different audience', async () => {
+      const token = jwt.sign({ sub: 'user-1', typ: 'Bearer' }, signingKey.privateKeyPem, {
+        algorithm: 'RS256',
+        keyid: 'test-kid',
+        issuer: ISSUER,
+        audience: 'another-client',
+      });
+      const request: Partial<AuthenticatedRequest> = {
+        headers: { authorization: `Bearer ${token}` },
+      };
+      await expect(guard.canActivate(makeContext(request))).rejects.toThrow(UnauthorizedException);
+    });
+
+    it.each(['ID', 'Refresh', undefined])('should reject token type %s', async (typ) => {
+      const token = signToken({ sub: 'user-1', typ });
       const request: Partial<AuthenticatedRequest> = {
         headers: { authorization: `Bearer ${token}` },
       };

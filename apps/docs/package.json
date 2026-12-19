@@ -5,7 +5,8 @@
   "scripts": {
     "prebuild": "node scripts/copy-adrs.mjs",
     "predev": "node scripts/copy-adrs.mjs",
-    "docs": "docusaurus build",
+    "build": "docusaurus build",
+    "docs": "npm run build",
     "dev": "docusaurus start",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",

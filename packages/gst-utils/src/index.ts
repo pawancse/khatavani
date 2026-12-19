@@ -27,10 +27,14 @@ export function calculateGst(taxableValuePaise: number, taxRateBps: number): num
   if (!Number.isInteger(taxableValuePaise) || taxableValuePaise < 0) {
     throw new Error(`taxableValuePaise must be a non-negative integer, got: ${taxableValuePaise}`);
   }
+  validateTaxRate(taxRateBps);
+  return Math.floor((taxableValuePaise * taxRateBps) / 10000);
+}
+
+function validateTaxRate(taxRateBps: number): void {
   if (!Number.isInteger(taxRateBps) || taxRateBps < 0 || taxRateBps > 10000) {
     throw new Error(`taxRateBps must be an integer between 0 and 10000, got: ${taxRateBps}`);
   }
-  return Math.floor((taxableValuePaise * taxRateBps) / 10000);
 }
 
 /**
@@ -47,6 +51,7 @@ export function splitGstInclusive(
   if (!Number.isInteger(inclusivePricePaise) || inclusivePricePaise < 0) {
     throw new Error(`inclusivePricePaise must be a non-negative integer`);
   }
+  validateTaxRate(taxRateBps);
   const taxableValuePaise = Math.floor((inclusivePricePaise * 10000) / (10000 + taxRateBps));
   const gstPaise = inclusivePricePaise - taxableValuePaise;
   return { taxableValuePaise, gstPaise };

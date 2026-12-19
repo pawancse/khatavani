@@ -86,7 +86,6 @@ export class ShopsController {
 
   @Patch(':shopId')
   @TenantId('shopId')
-  @Roles(...SHOP_ADMIN_ROLES)
   @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Update shop details' })
   @ApiParam({ name: 'shopId', format: 'uuid' })
@@ -106,7 +105,6 @@ export class ShopsController {
   @Delete(':shopId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @TenantId('shopId')
-  @Roles(...SHOP_ADMIN_ROLES)
   @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Archive a shop and deactivate its memberships' })
   @ApiParam({ name: 'shopId', format: 'uuid' })
@@ -134,7 +132,6 @@ export class ShopsController {
 
   @Post(':shopId/members')
   @TenantId('shopId')
-  @Roles(...SHOP_ADMIN_ROLES)
   @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Add or reactivate a user membership' })
   @ApiParam({ name: 'shopId', format: 'uuid' })
@@ -152,7 +149,6 @@ export class ShopsController {
 
   @Patch(':shopId/members/:keycloakSub')
   @TenantId('shopId')
-  @Roles(...SHOP_ADMIN_ROLES)
   @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Change a shop member role' })
   @ApiParam({ name: 'shopId', format: 'uuid' })
@@ -173,7 +169,6 @@ export class ShopsController {
   @Delete(':shopId/members/:keycloakSub')
   @HttpCode(HttpStatus.NO_CONTENT)
   @TenantId('shopId')
-  @Roles(...SHOP_ADMIN_ROLES)
   @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Deactivate a shop membership' })
   @ApiParam({ name: 'shopId', format: 'uuid' })

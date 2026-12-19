@@ -112,10 +112,7 @@ jobs:
         run: npm ci
 
       - name: npm audit (high severity)
-        # Remaining high-severity advisories (body-parser, multer, glob, js-yaml, lodash, tmp)
-        # require a separate NestJS 12 upgrade follow-up; this is not Task 8.
-        # Blocking level is 'critical' until that upgrade is complete.
-        run: npm audit --audit-level=critical
+        run: npm audit --audit-level=high
         continue-on-error: false
 
       - name: Semgrep SAST scan
