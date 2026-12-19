@@ -17,11 +17,13 @@ Khatavani runs on a single EC2 t2.micro (ap-south-1) during development and beta
 
 All infrastructure is managed by the AWS CDK stack at `infra/aws/`. Before
 deploying, obtain the required AWS cost approval and create the password
-parameter for the same stage that will be deployed:
+parameter for the exact stage that will be deployed. Create this parameter
+before `cdk deploy` because the RDS construct requires it during provisioning:
 
 ```bash
+export STAGE=dev
 aws ssm put-parameter \
-  --name "/khatavani/dev/rds/password" \
+  --name "/khatavani/${STAGE}/rds/password" \
   --value "$(openssl rand -base64 32)" \
   --type SecureString \
   --region ap-south-1
@@ -29,7 +31,7 @@ aws ssm put-parameter \
 export CDK_DEFAULT_ACCOUNT=<your-account-id>
 export CDK_DEFAULT_REGION=ap-south-1
 cd infra/aws
-npx cdk deploy -c stageName=dev
+npx cdk deploy -c "stageName=${STAGE}"
 ```
 
 The CDK security group uses SSM Session Manager and does not require public SSH.

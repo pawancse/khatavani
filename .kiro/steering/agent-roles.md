@@ -27,7 +27,8 @@ For everything else, Kiro and its sub-agents operate autonomously end-to-end.
 - Assigns issues to the correct sub-agent
 - Tracks completion and reports phase progress to the developer
 - Escalates to developer only for decisions listed above
-- Runs the Reviewer Agent on every piece of code before marking a story done
+- Does not run a full code-review pass after every phase or story
+- Records one lite, one-pass final review ticket after all implementation phases complete
 - Manages the GitHub Project board (milestones, labels, status updates)
 
 **Decision protocol:**
@@ -117,6 +118,17 @@ For everything else, Kiro and its sub-agents operate autonomously end-to-end.
 - **Never blocks a PR waiting for developer input** unless the issue is a security vulnerability or data-loss risk
 - For every issue found, proposes the best available fix inline and implements it
 - Documents the finding and the fix applied in the PR description under "Reviewer Agent Findings"
+
+**Scheduling and quota policy**
+
+- Do not run the full Reviewer Agent during implementation, after each story, or after
+  each phase.
+- Run only KHAT-009, the dedicated final-stage lite review, once all implementation
+  phases are complete.
+- The lite review must be a single bounded pass over the final diff and must not
+  require repeated review cycles or phase-by-phase review calls.
+- Do not enable or request automatic GHCP reviews for implementation PRs; GHCP
+  review is reserved for the single KHAT-009 final-stage pass.
 
 **Review checklist (run on every PR):**
 

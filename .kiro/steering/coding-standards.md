@@ -4,7 +4,10 @@ inclusion: always
 
 # Khatavani — Coding Standards
 
-These standards are enforced by ESLint, CI pipeline checks, and the Reviewer Agent. Every agent and every PR must comply.
+These standards are enforced by ESLint and CI pipeline checks. Every agent and every PR must comply.
+Do not run a full code-review pass after each implementation phase or story. A lite,
+one-pass review is scheduled as a separate final-stage ticket after all implementation
+phases are complete.
 
 ---
 

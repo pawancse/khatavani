@@ -48,6 +48,10 @@ Apply the relevant role's responsibilities and closeout requirements from
 - **Reviewer:** assess changes against the checklist in
   `.kiro/steering/agent-roles.md` and the coding standards. Clearly report
   findings and fixes; do not claim a separate review agent ran unless one did.
+  Do not run phase-by-phase or story-by-story full review passes. Run only
+  KHAT-009, the dedicated one-pass lite review ticket, after all implementation
+  phases complete. Do not enable or trigger an automatic GHCP review for
+  implementation stories or phases.
 
 When a task crosses domains, apply each relevant role's standards. Work directly
 within the capabilities available in this Copilot session. Do not claim to

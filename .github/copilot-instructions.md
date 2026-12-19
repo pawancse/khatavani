@@ -36,6 +36,10 @@ applicable escalation guidance rather than guessing.
   meet the repository's 80% minimum for each metric.
 - Keep changes within the requested scope, and do not claim tests, reviews, or
   deployment steps were completed unless they were actually run.
+- Do not run full code-review passes after individual stories or phases. A lite,
+  bounded, one-pass review is performed only after all implementation phases are
+  complete through KHAT-009. Do not enable or trigger automatic GHCP reviews
+  for implementation stories or phases.
 
 ## Role-aware work
 
