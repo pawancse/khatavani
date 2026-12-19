@@ -12,7 +12,7 @@ concurrency:
 
 env:
   NODE_VERSION: '22'
-  COREPACK_ENABLE_PROJECT_SPEC: '0'
+  SKIP_YARN_COREPACK_CHECK: '1'
 
 jobs:
   # ─── Lint & Type Check ──────────────────────────────────────────────────────
