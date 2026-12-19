@@ -1,0 +1,16 @@
+{
+  "name": "@khatavani/shared-types",
+  "version": "0.0.1",
+  "description": "Shared TypeScript interfaces and enums for Khatavani",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint \"src/**/*.ts\"",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}

@@ -5,17 +5,31 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      service:
-        description: 'Service to build (api / all)'
+      stage:
+        description: 'Stage to run on the shared EC2 (only one stage runs at a time)'
         required: true
-        default: 'all'
+        type: choice
+        options:
+          - dev
+          - prod
+        default: dev
+      domain:
+        description: 'Hostname for the selected stage; required when deploying'
+        required: false
+        type: string
+      deploy_to_ec2:
+        description: 'Deploy the selected stage to the shared EC2'
+        required: true
+        type: boolean
+        default: false
 
 env:
   AWS_REGION: ap-south-1
+  ECR_REPOSITORY: khatavani-api
 
 jobs:
   build-and-push:
-    name: Build & Push to Amazon ECR
+    name: Build, Scan & Push to ECR
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -23,7 +37,22 @@ jobs:
       security-events: write
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests before build
+        run: npm run test:coverage
+        env:
+          NODE_ENV: test
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -36,57 +65,87 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      # ─── Build & Push NestJS API ─────────────────────────────────────────
-      - name: Build API image
+      - name: Build Docker image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPOSITORY: khatavani-api
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker build \
             --build-arg NODE_ENV=production \
             --label "git-sha=${{ github.sha }}" \
             --label "build-date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --label "repo=${{ github.repository }}" \
             -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
             -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
-            ./services/api
+            -f services/api/Dockerfile \
+            .
 
-      - name: Trivy vulnerability scan (API image)
+      - name: Run Trivy vulnerability scan
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: '${{ steps.login-ecr.outputs.registry }}/khatavani-api:${{ github.sha }}'
+          image-ref: '${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}'
           format: 'sarif'
-          output: 'trivy-api.sarif'
+          output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
-          exit-code: '1'
-        continue-on-error: true  # Report but don't block until baseline is set
+          exit-code: '0'
 
       - name: Upload Trivy results to GitHub Security
         uses: github/codeql-action/upload-sarif@v3
         if: always()
         with:
-          sarif_file: 'trivy-api.sarif'
+          sarif_file: 'trivy-results.sarif'
 
-      - name: Push API image to ECR
+      - name: Push image to ECR
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPOSITORY: khatavani-api
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          echo "IMAGE=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
-      # ─── Deploy to EC2 via SSH ───────────────────────────────────────────
-      - name: Deploy updated stack to EC2
+      - name: Validate deployment hostname
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_to_ec2 }}
+        env:
+          DOMAIN: ${{ inputs.domain }}
+          EC2_HOST_FINGERPRINT: ${{ secrets.EC2_HOST_FINGERPRINT }}
+        run: |
+          if [ -z "$DOMAIN" ]; then
+            echo "::error::Provide the hostname to deploy when deploy_to_ec2 is enabled."
+            exit 1
+          fi
+          if [ -z "$EC2_HOST_FINGERPRINT" ]; then
+            echo "::error::Set the EC2_HOST_FINGERPRINT repository secret before deploying."
+            exit 1
+          fi
+
+      - name: Upload stage runtime files to EC2
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_to_ec2 }}
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
+          source: scripts/deploy.sh,scripts/ssm-to-compose-env.py,infra/docker/docker-compose.prod.yml,infra/docker/nginx/conf.d/khatavani.conf.template,infra/keycloak/khatavani-realm.json
+          target: /opt/khatavani
+          overwrite: true
+
+      - name: Deploy selected stage to EC2 via SSH
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_to_ec2 }}
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ec2-user
           key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            cd /opt/khatavani
-            export ECR_REGISTRY=${{ steps.login-ecr.outputs.registry }}
-            export IMAGE_TAG=${{ github.sha }}
-            docker pull $ECR_REGISTRY/khatavani-api:$IMAGE_TAG
-            docker compose -f docker-compose.prod.yml up -d --no-deps api
-            docker system prune -f
+          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
+          timeout: 120s
+          envs: ECR_REGISTRY,IMAGE_TAG,AWS_REGION,DOMAIN,STAGE_NAME
+          script_stop: true
+          script: bash /opt/khatavani/scripts/deploy.sh
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+          AWS_REGION: ${{ env.AWS_REGION }}
+          DOMAIN: ${{ inputs.domain }}
+          STAGE_NAME: ${{ inputs.stage }}

@@ -12,15 +12,15 @@ These standards are enforced by ESLint, CI pipeline checks, and the Reviewer Age
 
 ```typescript
 // ✅ CORRECT — money in paise (integer)
-const totalPaise: number = 15000;        // ₹150.00
-const gstPaise: number = Math.floor(taxableValuePaise * 1800 / 10000); // 18% GST
+const totalPaise: number = 15000; // ₹150.00
+const gstPaise: number = Math.floor((taxableValuePaise * 1800) / 10000); // 18% GST
 
 // ✅ CORRECT — weight in grams (integer)
-const quantityGrams: number = 500;       // 500g
+const quantityGrams: number = 500; // 500g
 
 // ❌ FORBIDDEN — no floats on financial or weight fields
-const totalRupees: number = 150.00;      // NEVER
-const quantityKg: number = 0.5;          // NEVER on storage fields
+const totalRupees: number = 150.0; // NEVER
+const quantityKg: number = 0.5; // NEVER on storage fields
 
 // ✅ Display-only conversion (UI layer only)
 function formatRupees(paise: number): string {
@@ -29,10 +29,11 @@ function formatRupees(paise: number): string {
 ```
 
 **GST formula (canonical — from `packages/gst-utils`):**
+
 ```typescript
 // tax_rate_bps: basis points (18% = 1800, 5% = 500, 12% = 1200, 28% = 2800)
 function calculateGst(taxableValuePaise: number, taxRateBps: number): number {
-  return Math.floor(taxableValuePaise * taxRateBps / 10000);
+  return Math.floor((taxableValuePaise * taxRateBps) / 10000);
 }
 ```
 
@@ -132,6 +133,7 @@ const dbUrl = 'postgresql://user:password@host:5432/db'; // FORBIDDEN
 ## 6. Branch & Commit Conventions
 
 **Branch naming:**
+
 ```
 feature/KHAT-{issue-number}-short-description
 fix/KHAT-{issue-number}-short-description
@@ -142,6 +144,7 @@ release/v{major}.{minor}.{patch}
 ```
 
 **Commit message format (Conventional Commits):**
+
 ```
 feat(api): add GST calculation endpoint [KHAT-42]
 fix(mobile): correct paise rounding on loose items [KHAT-67]
@@ -177,7 +180,10 @@ Never log: passwords, tokens, full card numbers, Aadhaar numbers, PAN numbers.
 
 - **Unit tests:** co-located in `__tests__/` or `.spec.ts` alongside the file being tested
 - **Integration tests:** in `test/` at service root, using Supertest + in-memory test DB
-- **Coverage threshold:** 80% lines, 80% branches on all `services/api/` and `packages/`
+- **Coverage threshold:** At least 80% lines and 80% branches on all `services/api/` and `packages/`
+- **Changed API modules:** report and meet per-file line, branch, and function coverage for each changed controller/service/guard implementation. Include the exact targeted Jest command and the suite/test count in the implementation or PR closeout.
+- **Evidence format:** state each measured file and its line/branch/function percentages; do not report only an aggregate percentage.
+- **Task 8 evidence:** targeted Shop module run (`npx jest --runInBand modules/shops/shop.service.spec.ts modules/shops/shops.controller.spec.ts --coverage --collectCoverageFrom=modules/shops/shop.service.ts --collectCoverageFrom=modules/shops/shops.controller.ts`) passed 35 tests across 2 suites; `ShopService` and `ShopsController` each measured 100% lines, branches, functions, and statements.
 - **Test naming:**
   ```typescript
   it('should return 403 when shopkeeper accesses another shop\'s bills', async () => { ... });

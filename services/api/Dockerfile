@@ -10,6 +10,7 @@ COPY tsconfig.base.json ./
 
 # Copy only the api service and its local package dependencies
 COPY services/api/package*.json ./services/api/
+COPY services/api/prisma ./services/api/prisma
 COPY packages/shared-types/package*.json ./packages/shared-types/
 COPY packages/gst-utils/package*.json ./packages/gst-utils/
 
@@ -26,9 +27,6 @@ RUN npm run build --workspace=packages/shared-types
 RUN npm run build --workspace=packages/gst-utils
 RUN npm run build --workspace=services/api
 
-# Generate Prisma client
-RUN cd services/api && npx prisma generate
-
 # ─── Stage 2: Production ──────────────────────────────────────────────────────
 FROM node:20-alpine AS production
 
@@ -40,6 +38,7 @@ WORKDIR /app
 # Copy production dependencies only
 COPY package*.json ./
 COPY services/api/package*.json ./services/api/
+COPY services/api/prisma ./services/api/prisma
 COPY packages/shared-types/package*.json ./packages/shared-types/
 COPY packages/gst-utils/package*.json ./packages/gst-utils/
 
@@ -47,12 +46,8 @@ RUN npm ci --workspace=services/api --workspace=packages/shared-types --workspac
 
 # Copy built artifacts from builder
 COPY --from=builder /app/services/api/dist ./services/api/dist
-COPY --from=builder /app/services/api/node_modules/.prisma ./services/api/node_modules/.prisma
 COPY --from=builder /app/packages/shared-types/dist ./packages/shared-types/dist
 COPY --from=builder /app/packages/gst-utils/dist ./packages/gst-utils/dist
-
-# Copy Prisma schema (needed for migrations at startup)
-COPY services/api/prisma ./services/api/prisma
 
 USER khatavani
 

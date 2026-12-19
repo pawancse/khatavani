@@ -1,0 +1,36 @@
+{
+  "name": "@khatavani/docs",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "prebuild": "node scripts/copy-adrs.mjs",
+    "predev": "node scripts/copy-adrs.mjs",
+    "docs": "docusaurus build",
+    "dev": "docusaurus start",
+    "serve": "docusaurus serve",
+    "clear": "docusaurus clear",
+    "type-check": "echo 'type-check skipped for docs — no tsc emit'"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "docusaurus-plugin-openapi-docs": "5.3.0",
+    "docusaurus-theme-openapi-docs": "5.3.0",
+    "clsx": "^2.0.0",
+    "prism-react-renderer": "^2.3.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "browserslist": {
+    "production": [">0.5%", "not dead", "not op_mini all"],
+    "development": ["last 1 chrome version", "last 1 firefox version", "last 1 safari version"]
+  }
+}
