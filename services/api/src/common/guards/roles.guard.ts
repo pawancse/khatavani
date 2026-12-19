@@ -5,16 +5,19 @@ import {
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
+import { ShopRole } from '@prisma/client';
 import { Reflector } from '@nestjs/core';
-import { ROLES_METADATA } from '../decorators/roles.decorator';
+import {
+  ROLES_METADATA,
+  SHOP_ROLES_METADATA,
+} from '../decorators/roles.decorator';
 import type { AuthenticatedRequest } from './keycloak-auth.guard';
+import { TENANT_BYPASS_ROLES } from './tenant.guard';
 
 /**
- * Enforces the realm roles declared with `@Roles()`. A token is granted
- * access when it carries at least one of the required roles (any-of).
- *
- * Run KeycloakAuthGuard first so the payload is attached to the request:
- * `@UseGuards(KeycloakAuthGuard, RolesGuard)`
+ * Enforces `@Roles()` realm roles and `@ShopRoles()` membership roles.
+ * Authentication is global; `TenantGuard` must precede this guard for
+ * membership-role metadata.
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -24,7 +27,13 @@ export class RolesGuard implements CanActivate {
     const requiredRoles = this.reflector.getAllAndOverride<
       string[] | undefined
     >(ROLES_METADATA, [context.getHandler(), context.getClass()]);
-    if (requiredRoles === undefined || requiredRoles.length === 0) {
+    const requiredShopRoles = this.reflector.getAllAndOverride<
+      ShopRole[] | undefined
+    >(SHOP_ROLES_METADATA, [context.getHandler(), context.getClass()]);
+    if (
+      (requiredRoles === undefined || requiredRoles.length === 0) &&
+      (requiredShopRoles === undefined || requiredShopRoles.length === 0)
+    ) {
       return true;
     }
 
@@ -37,14 +46,37 @@ export class RolesGuard implements CanActivate {
     }
 
     const tokenRoles = payload.realm_access?.roles ?? [];
-    const hasRequiredRole = requiredRoles.some((role) =>
+    const isPlatformStaff = TENANT_BYPASS_ROLES.some((role) =>
       tokenRoles.includes(role),
     );
+    const hasRequiredRole =
+      requiredRoles === undefined ||
+      requiredRoles.length === 0 ||
+      requiredRoles.some((role) => tokenRoles.includes(role));
     if (!hasRequiredRole) {
       throw new ForbiddenException(
-        `Requires one of the following roles: ${requiredRoles.join(', ')}`,
+        `Requires one of the following roles: ${requiredRoles?.join(', ')}`,
       );
     }
+
+    if (
+      !isPlatformStaff &&
+      requiredShopRoles !== undefined &&
+      requiredShopRoles.length > 0
+    ) {
+      const membership = request.shopMembership;
+      if (membership === undefined) {
+        throw new UnauthorizedException(
+          'Tenant membership must be checked before shop role checks',
+        );
+      }
+      if (!requiredShopRoles.includes(membership.role)) {
+        throw new ForbiddenException(
+          `Requires one of the following shop roles: ${requiredShopRoles.join(', ')}`,
+        );
+      }
+    }
+
     return true;
   }
 }

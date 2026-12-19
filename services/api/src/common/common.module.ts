@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { PrismaModule } from '../database/prisma.module';
 import { KeycloakAuthGuard } from './guards/keycloak-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { TenantGuard } from './guards/tenant.guard';
@@ -12,6 +13,7 @@ import { TenantGuard } from './guards/tenant.guard';
  */
 @Global()
 @Module({
+  imports: [PrismaModule],
   providers: [KeycloakAuthGuard, RolesGuard, TenantGuard],
   exports: [KeycloakAuthGuard, RolesGuard, TenantGuard],
 })

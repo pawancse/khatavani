@@ -36,15 +36,16 @@ calculateGst(taxableValuePaise, taxRateBps) = Math.floor((taxableValuePaise * ta
 - All endpoints under `/api/v1/`.
 - Every controller method requires `@ApiOperation`, `@ApiResponse`, and `@ApiBearerAuth`.
 - All DTOs require `class-validator` decorators.
-- Shop-scoped endpoints require `@UseGuards(KeycloakAuthGuard, TenantGuard)`.
+- `KeycloakAuthGuard` is registered globally; shop-scoped routes apply `TenantGuard` before `RolesGuard` so membership roles are available to authorization.
 - Error shape: `{ statusCode, message, error }`.
 
 ## Guard usage
 
 ```typescript
-// ✅ Correct — guards applied at controller or method level
-@UseGuards(KeycloakAuthGuard, RolesGuard, TenantGuard)
+// ✅ Correct — authentication is global; tenant membership precedes role checks
+@UseGuards(TenantGuard, RolesGuard)
 @Roles('shopkeeper')
+@ShopRoles(ShopRole.SHOPKEEPER)
 @Get(':shopId/bills')
 async getBills(@TenantId('shopId') shopId: string): Promise<BillDto[]> { ... }
 ```

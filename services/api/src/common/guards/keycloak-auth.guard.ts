@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
+import type { ShopRole } from '@prisma/client';
 import type { Request } from 'express';
 import { decode, verify, type JwtHeader } from 'jsonwebtoken';
 import jwks from 'jwks-rsa';
@@ -36,6 +37,10 @@ export interface KeycloakTokenPayload {
 /** Express request carrying a validated Keycloak token payload. */
 export interface AuthenticatedRequest extends Request {
   user?: KeycloakTokenPayload;
+  shopMembership?: {
+    shopId: string;
+    role: ShopRole;
+  };
 }
 
 const BEARER_PATTERN = /^Bearer\s+(.+)$/i;

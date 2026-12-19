@@ -48,21 +48,21 @@ The API uses a global `KeycloakAuthGuard`. Requests need `Authorization: Bearer 
 
 ### Shops
 
-All `/shops` routes require a valid bearer token. Shop-scoped routes use `TenantGuard` with the `shop_id` route identifier metadata. A matching token `shop_id` is required; `support` and `super_admin` may intentionally bypass the tenant comparison for platform operations.
+All `/shops` routes require a valid bearer token. Shop-scoped routes use `TenantGuard` to verify an active database membership for the requested shop; the guard rejects inactive users, memberships, and shops. `support` and `super_admin` may intentionally bypass membership checks for platform operations.
 
 | Method   | Path                                  | Authorization / behavior                                                                            |
 | -------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `POST`   | `/shops`                              | `shopkeeper`, `support`, or `super_admin`; creates a shop and associates the current user as owner. |
 | `GET`    | `/shops`                              | Returns the shops associated with the current user.                                                 |
 | `GET`    | `/shops/:shopId`                      | Returns an active shop only when tenant access is allowed.                                          |
-| `PATCH`  | `/shops/:shopId`                      | `shopkeeper`, `support`, or `super_admin`; updates supplied shop fields; rejects an empty update.   |
-| `DELETE` | `/shops/:shopId`                      | `shopkeeper`, `support`, or `super_admin`; soft archives the shop and deactivates memberships.      |
+| `PATCH`  | `/shops/:shopId`                      | Active shopkeepers, `support`, or `super_admin`; updates supplied shop fields; rejects an empty update. |
+| `DELETE` | `/shops/:shopId`                      | Active shopkeepers, `support`, or `super_admin`; soft archives the shop and deactivates memberships. |
 | `GET`    | `/shops/:shopId/members`              | Lists active memberships for a tenant-authorized shop.                                              |
-| `POST`   | `/shops/:shopId/members`              | `shopkeeper`, `support`, or `super_admin`; adds or reactivates a user membership.                   |
-| `PATCH`  | `/shops/:shopId/members/:keycloakSub` | `shopkeeper`, `support`, or `super_admin`; changes an active member role.                           |
-| `DELETE` | `/shops/:shopId/members/:keycloakSub` | `shopkeeper`, `support`, or `super_admin`; deactivates an active membership.                        |
+| `POST`   | `/shops/:shopId/members`              | Active shopkeepers, `support`, or `super_admin`; adds or reactivates a user membership.              |
+| `PATCH`  | `/shops/:shopId/members/:keycloakSub` | Active shopkeepers, `support`, or `super_admin`; changes an active member role.                      |
+| `DELETE` | `/shops/:shopId/members/:keycloakSub` | Active shopkeepers, `support`, or `super_admin`; deactivates an active membership.                   |
 
-Shop IDs and membership IDs are validated as UUIDs where applicable. Duplicate shop slug/GSTIN values return `409 Conflict`; missing shops or active memberships return `404 Not Found`; invalid updates return `400 Bad Request`; role or tenant failures return `403 Forbidden`.
+Shop IDs are validated as UUIDs; `keycloakSub` is a Keycloak subject identifier. Shop mutations require both the `shopkeeper` realm role and an active `SHOPKEEPER` membership; platform staff bypass the membership-role check but still need any explicitly declared realm role. Duplicate shop slug/GSTIN values return `409 Conflict`; missing shops or target membership resources return `404 Not Found`; invalid identifiers or updates return `400 Bad Request`; inactive tenant membership and role failures return `403 Forbidden`.
 
 ### Task 8 verification
 

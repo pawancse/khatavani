@@ -77,7 +77,7 @@ If memory pressure becomes a problem before the ECS migration, the first mitigat
 
 **Negative:**
 
-- No automatic recovery if the EC2 instance itself fails (single point of failure); acceptable for a beta with <10 shops
+- No automatic recovery if the EC2 instance itself fails (single point of failure); acceptable for a beta with fewer than 10 shops
 - Keycloak JVM tuning requires care; a misconfiguration leads to OOM kills on a 1 GB host
 - Rolling deploys restart one service at a time; a full stack restart causes ~90s downtime (Keycloak start_period) — acceptable for beta
 - Switching between `dev` and `prod` replaces the active Compose services and causes downtime; each stage has separate Keycloak, PowerSync, and Grafana volumes. Production keeps the existing default volume names.

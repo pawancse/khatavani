@@ -27,11 +27,15 @@ The initial implementation needs:
 ## Decision
 
 Use a self-hosted Keycloak realm named `khatavani` and enforce authorization in
-NestJS using three ordered guards:
+NestJS using a global authentication guard and ordered route guards:
 
 1. `KeycloakAuthGuard` validates the bearer JWT signature and claims.
-2. `RolesGuard` evaluates realm roles required by route metadata.
-3. `TenantGuard` compares the route tenant with the token tenant claim.
+2. `TenantGuard` verifies an active user membership for the route shop.
+3. `RolesGuard` evaluates realm roles and the active membership role.
+
+Platform `support` and `super_admin` roles may bypass tenant membership and
+shop-role checks. Deactivated users or memberships cannot access shop-scoped
+routes after the change takes effect.
 
 The realm export is stored in `infra/keycloak/khatavani-realm.json` and imported
 by Docker Compose on startup. The `khatavani-api` client uses the

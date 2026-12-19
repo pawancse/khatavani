@@ -24,6 +24,12 @@ cd infra/aws
 npx cdk deploy -c stageName=dev
 ```
 
+The CDK security group uses SSM Session Manager and does not require public SSH.
+The optional bootstrap helper `scripts/aws-setup.ps1` keeps SSH closed by
+default; only pass `-SshCidr <operator-cidr>` when direct SSH is required. The
+helper accepts restricted IPv4 networks (`/24` through `/32`) and removes
+unapproved port-22 ingress rules.
+
 ## First-time EC2 setup
 
 After CDK creates the EC2 instance:
@@ -58,7 +64,7 @@ After CDK creates the EC2 instance:
      --standalone -d khatavani.in --email admin@khatavani.in --agree-tos
    ```
 
-4. **Configure GitHub secrets**:
+4. **Configure GitHub secrets** (used by the current SSH-based deployment workflow):
    - `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`
    - `EC2_HOST` — public IP from CDK output `KhatavaniEc2PublicIp-prod`
    - `EC2_SSH_KEY` — private key for ec2-user
@@ -79,7 +85,9 @@ The workflow:
 1. Runs tests and builds the Docker image
 2. Pushes to ECR (keeps last 3 images)
 3. SCPs `deploy.sh` and Compose files to EC2
-4. Runs `deploy.sh` via SSH, which: fetches SSM params → pulls image → restarts API → health-checks → records SHA
+4. Runs `deploy.sh` via SSH, which fetches SSM params, pulls the image, applies
+   committed Prisma migrations with the production Prisma CLI, restarts the
+   API, health-checks, and records the deployed SHA.
 
 ## Switching stages
 

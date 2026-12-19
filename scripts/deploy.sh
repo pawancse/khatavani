@@ -83,7 +83,17 @@ envsubst '${DOMAIN}' \
   < "${NGINX_TEMPLATE}" \
   > "${NGINX_CONFIG}"
 
-# ─── Step 7: Replace the active stage on the shared EC2 ───────────────────────
+# ─── Step 7: Apply database migrations before switching the active stage ───────
+# The production API image includes the Prisma CLI and committed migration files.
+echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Applying database migrations..."
+docker compose \
+  --project-name khatavani \
+  --file "${COMPOSE_FILE}" \
+  --env-file "${STAGE_ENV_FILE}" \
+  run --rm --no-deps api \
+  npx prisma migrate deploy --schema services/api/prisma/schema.prisma
+
+# ─── Step 8: Replace the active stage on the shared EC2 ───────────────────────
 # Use the same Compose project so switching stages cannot leave both running.
 # Stage-specific volumes preserve each environment's data; volumes are not
 # removed when the previous stage is stopped.
@@ -94,7 +104,7 @@ docker compose \
   --env-file "${STAGE_ENV_FILE}" \
   up -d --force-recreate --remove-orphans
 
-# ─── Step 8: Health check ─────────────────────────────────────────────────────
+# ─── Step 9: Health check ─────────────────────────────────────────────────────
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Waiting for api health..."
 healthy=false
 for attempt in {1..36}; do
@@ -120,11 +130,11 @@ if [[ "${healthy}" != "true" ]]; then
 fi
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Health check passed."
 
-# ─── Step 9: Prune Docker images older than 24 h ──────────────────────────────
+# ─── Step 10: Prune Docker images older than 24 h ─────────────────────────────
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Pruning stale Docker images..."
 docker system prune -f --filter "until=24h"
 
-# ─── Step 10: Record the deployed SHA in SSM ──────────────────────────────────
+# ─── Step 11: Record the deployed SHA in SSM ──────────────────────────────────
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Recording deploy SHA in SSM..."
 aws ssm put-parameter \
   --name "/khatavani/${STAGE_NAME}/deploys/last-sha" \

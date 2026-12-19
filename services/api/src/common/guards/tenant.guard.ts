@@ -1,11 +1,14 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
+import { isUUID } from 'class-validator';
 import { Reflector } from '@nestjs/core';
+import { PrismaService } from '../../database/prisma.service';
 import { TENANT_ID_METADATA } from '../decorators/tenant-id.decorator';
 import type { AuthenticatedRequest } from './keycloak-auth.guard';
 
@@ -19,18 +22,19 @@ export const TENANT_BYPASS_ROLES: readonly string[] = [
 ];
 
 /**
- * Blocks cross-tenant access: the shop id in the route (declared with
- * `@TenantId('shopId')`) must match the token's `shop_id` claim, unless the
- * token carries one of TENANT_BYPASS_ROLES.
+ * Requires an active shop membership for the route's shop id. Platform staff
+ * roles may bypass this membership check.
  *
- * Run KeycloakAuthGuard first so the payload is attached to the request:
- * `@UseGuards(KeycloakAuthGuard, TenantGuard)`
+ * Run KeycloakAuthGuard first so the payload is attached to the request.
  */
 @Injectable()
 export class TenantGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const tenantParamName = this.reflector.getAllAndOverride<
       string | undefined
     >(TENANT_ID_METADATA, [context.getHandler(), context.getClass()]);
@@ -46,25 +50,37 @@ export class TenantGuard implements CanActivate {
       );
     }
 
+    // tenantParamName comes from developer-controlled @TenantId() metadata,
+    // not user input, so this object access is safe.
+    // eslint-disable-next-line security/detect-object-injection
+    const requestedShopId = request.params[tenantParamName];
+    if (typeof requestedShopId !== 'string' || !isUUID(requestedShopId, 'all')) {
+      throw new BadRequestException('Shop identifier must be a UUID');
+    }
+
     const tokenRoles = payload.realm_access?.roles ?? [];
     if (TENANT_BYPASS_ROLES.some((role) => tokenRoles.includes(role))) {
       return true;
     }
 
-    const tokenShopId = payload.shop_id;
-    if (tokenShopId === undefined || tokenShopId.length === 0) {
-      throw new ForbiddenException(
-        'Token has no shop context (missing shop_id claim)',
-      );
+    const membership = await this.prisma.shopUser.findFirst({
+      where: {
+        shopId: requestedShopId,
+        isActive: true,
+        user: {
+          keycloakSub: payload.sub,
+          isActive: true,
+          deletedAt: null,
+        },
+        shop: { deletedAt: null },
+      },
+      select: { shopId: true, role: true },
+    });
+    if (membership === null) {
+      throw new ForbiddenException('Active shop membership required');
     }
 
-    // tenantParamName comes from developer-controlled @TenantId() metadata,
-    // not user input, so this object access is safe.
-    // eslint-disable-next-line security/detect-object-injection
-    const requestedShopId = request.params[tenantParamName];
-    if (requestedShopId !== tokenShopId) {
-      throw new ForbiddenException('Cross-tenant access denied');
-    }
+    request.shopMembership = membership;
     return true;
   }
 }

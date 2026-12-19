@@ -25,9 +25,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ShopRole } from '@prisma/client';
 import type { Shop } from '@prisma/client';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
+import { Roles, ShopRoles } from '../../common/decorators/roles.decorator';
 import { TenantId } from '../../common/decorators/tenant-id.decorator';
 import type { KeycloakTokenPayload } from '../../common/guards/keycloak-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -45,7 +46,7 @@ const SHOP_ADMIN_ROLES = ['shopkeeper', 'support', 'super_admin'];
 
 @ApiTags('shops')
 @ApiBearerAuth()
-@UseGuards(RolesGuard, TenantGuard)
+@UseGuards(TenantGuard, RolesGuard)
 @Controller('shops')
 export class ShopsController {
   constructor(private readonly shops: ShopService) {}
@@ -86,6 +87,7 @@ export class ShopsController {
   @Patch(':shopId')
   @TenantId('shopId')
   @Roles(...SHOP_ADMIN_ROLES)
+  @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Update shop details' })
   @ApiParam({ name: 'shopId', format: 'uuid' })
   @ApiOkResponse({ type: ShopResponseDto })
@@ -105,6 +107,7 @@ export class ShopsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @TenantId('shopId')
   @Roles(...SHOP_ADMIN_ROLES)
+  @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Archive a shop and deactivate its memberships' })
   @ApiParam({ name: 'shopId', format: 'uuid' })
   @ApiNoContentResponse({ description: 'Shop archived' })
@@ -132,6 +135,7 @@ export class ShopsController {
   @Post(':shopId/members')
   @TenantId('shopId')
   @Roles(...SHOP_ADMIN_ROLES)
+  @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Add or reactivate a user membership' })
   @ApiParam({ name: 'shopId', format: 'uuid' })
   @ApiCreatedResponse({ type: ShopMembershipResponseDto })
@@ -149,6 +153,7 @@ export class ShopsController {
   @Patch(':shopId/members/:keycloakSub')
   @TenantId('shopId')
   @Roles(...SHOP_ADMIN_ROLES)
+  @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Change a shop member role' })
   @ApiParam({ name: 'shopId', format: 'uuid' })
   @ApiParam({ name: 'keycloakSub', description: 'Keycloak subject identifier' })
@@ -169,6 +174,7 @@ export class ShopsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @TenantId('shopId')
   @Roles(...SHOP_ADMIN_ROLES)
+  @ShopRoles(ShopRole.SHOPKEEPER)
   @ApiOperation({ summary: 'Deactivate a shop membership' })
   @ApiParam({ name: 'shopId', format: 'uuid' })
   @ApiParam({ name: 'keycloakSub', description: 'Keycloak subject identifier' })

@@ -1,4 +1,6 @@
-param()
+param(
+    [string]$SshCidr
+)
 $ErrorActionPreference = "Stop"
 
 $aws    = "C:\Users\pawan\AppData\Local\Programs\Amazon\AWSCLIV2\aws.exe"
@@ -6,6 +8,41 @@ $gh     = "C:\Program Files\GitHub CLI\gh.exe"
 $REGION = "ap-south-1"
 $REPO   = "pawancse/khatavani"
 $errTmp = "$env:TEMP\aws-stderr.tmp"
+
+if ($SshCidr) {
+    $cidrParts = $SshCidr.Split("/")
+    $sshAddress = $null
+    $sshPrefix = 0
+    if (
+        $cidrParts.Length -ne 2 -or
+        -not [System.Net.IPAddress]::TryParse($cidrParts[0], [ref]$sshAddress) -or
+        $sshAddress.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork -or
+        -not [int]::TryParse($cidrParts[1], [ref]$sshPrefix) -or
+        $sshPrefix -lt 24 -or
+        $sshPrefix -gt 32
+    ) {
+        throw "SshCidr must be a restricted IPv4 CIDR range (/24 through /32), for example 203.0.113.8/32."
+    }
+    if ($sshAddress.IPAddressToString -ne $cidrParts[0] -or "$sshPrefix" -ne $cidrParts[1]) {
+        throw "SshCidr must use canonical IPv4 and prefix notation."
+    }
+
+    $addressBytes = $sshAddress.GetAddressBytes()
+    $fullBytes = [int][Math]::Floor($sshPrefix / 8)
+    $remainingBits = $sshPrefix % 8
+    if ($remainingBits -gt 0) {
+        $networkMask = (255 -shl (8 - $remainingBits)) -band 255
+        if (($addressBytes[$fullBytes] -band $networkMask) -ne $addressBytes[$fullBytes]) {
+            throw "SshCidr must use the network address for its prefix."
+        }
+        $fullBytes++
+    }
+    for ($index = $fullBytes; $index -lt 4; $index++) {
+        if ($addressBytes[$index] -ne 0) {
+            throw "SshCidr must use the network address for its prefix."
+        }
+    }
+}
 
 # Run AWS CLI, capture only stdout, discard stderr to temp file
 function Invoke-AWS {
@@ -94,18 +131,58 @@ $sgCreate = Invoke-AWS ec2 create-security-group `
 if ($sgCreate -match "GroupId") {
     $SG_ID = ($sgCreate | ConvertFrom-Json).GroupId
     Write-Host "  Created: $SG_ID" -ForegroundColor Green
-    foreach ($port in @("22","80","443")) {
-        Invoke-AWS ec2 authorize-security-group-ingress `
-            --group-id $SG_ID --protocol tcp --port $port `
-            --cidr 0.0.0.0/0 --region $REGION --output json | Out-Null
-    }
-    Write-Host "  Rules: SSH(22) HTTP(80) HTTPS(443)" -ForegroundColor Green
 } else {
     $sgDesc = Invoke-AWS ec2 describe-security-groups `
         --filters Name=group-name,Values=khatavani-sg `
         --region $REGION --output json
     $SG_ID = ($sgDesc | ConvertFrom-Json).SecurityGroups[0].GroupId
     Write-Host "  Already exists: $SG_ID" -ForegroundColor Yellow
+}
+
+$sgDetails = Invoke-AWS ec2 describe-security-groups `
+    --group-ids $SG_ID --region $REGION --output json | ConvertFrom-Json
+$existingIngress = @()
+foreach ($permission in $sgDetails.SecurityGroups[0].IpPermissions) {
+    foreach ($range in $permission.IpRanges) {
+        $existingIngress += @{
+            Protocol = $permission.IpProtocol
+            FromPort = $permission.FromPort
+            Cidr = $range.CidrIp
+        }
+    }
+
+    if ($permission.IpProtocol -eq "tcp" -and $permission.FromPort -le 22 -and $permission.ToPort -ge 22) {
+        foreach ($range in $permission.IpRanges) {
+            if (-not $SshCidr -or $range.CidrIp -ne $SshCidr) {
+                Invoke-AWS ec2 revoke-security-group-ingress `
+                    --group-id $SG_ID --protocol tcp --port 22 `
+                    --cidr $range.CidrIp --region $REGION --output json | Out-Null
+            }
+        }
+    }
+}
+
+$ingressRules = @(
+    @{ Port = "80"; Cidr = "0.0.0.0/0" },
+    @{ Port = "443"; Cidr = "0.0.0.0/0" }
+)
+if ($SshCidr) {
+    $ingressRules += @{ Port = "22"; Cidr = $SshCidr }
+}
+foreach ($rule in $ingressRules) {
+    $alreadyExists = $existingIngress | Where-Object {
+        $_.Protocol -eq "tcp" -and $_.FromPort -eq [int]$rule.Port -and $_.Cidr -eq $rule.Cidr
+    }
+    if (-not $alreadyExists) {
+        Invoke-AWS ec2 authorize-security-group-ingress `
+            --group-id $SG_ID --protocol tcp --port $rule.Port `
+            --cidr $rule.Cidr --region $REGION --output json | Out-Null
+    }
+}
+if ($SshCidr) {
+    Write-Host "  Rules: HTTP(80), HTTPS(443), SSH(22) from $SshCidr" -ForegroundColor Green
+} else {
+    Write-Host "  Rules: HTTP(80), HTTPS(443); SSH disabled (use SSM)" -ForegroundColor Green
 }
 
 # ── [5] Launch EC2 t2.micro ───────────────────────────────────────────────────

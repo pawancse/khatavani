@@ -2,6 +2,7 @@ import { ShopRole } from '@prisma/client';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { Shop } from '@prisma/client';
 import type { KeycloakTokenPayload } from '../../common/guards/keycloak-auth.guard';
+import { PrismaService } from '../../database/prisma.service';
 import type { ShopMembership } from './shop.repository';
 import { CreateShopDto } from './dto/create-shop.dto';
 import { ShopService } from './shop.service';
@@ -59,7 +60,13 @@ describe('ShopsController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ShopsController],
-      providers: [{ provide: ShopService, useValue: mockService }],
+      providers: [
+        { provide: ShopService, useValue: mockService },
+        {
+          provide: PrismaService,
+          useValue: { shopUser: { findFirst: jest.fn() } },
+        },
+      ],
     }).compile();
 
     controller = module.get(ShopsController);
