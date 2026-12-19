@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Reviewer Agent — Code Standards Check on Save",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A TypeScript file was just saved. Act as the Reviewer Agent and quickly check:\n1. No float literals assigned to fields ending in _paise or _grams\n2. No console.log statements (use NestJS Logger)\n3. No hardcoded connection strings, passwords, or API keys\n4. If this is a NestJS controller file, all methods have @ApiOperation and @ApiResponse decorators\n5. If this is a NestJS service file accessing shop data, TenantGuard is applied at the controller level\n\nIf any violation is found, fix it inline immediately without asking. Report what was fixed in one sentence. If no violations, stay silent."
+      }
+    }
+  ]
+}

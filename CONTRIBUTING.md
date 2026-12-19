@@ -1,0 +1,147 @@
+# Contributing to Khatavani
+
+Khatavani is an AI-orchestrated project. Kiro is the master agent — it creates tickets, delegates to sub-agents, runs the Reviewer Agent, and manages deployments. The developer (Pawan) is involved for architecture decisions, cost decisions, and CA/legal sign-offs.
+
+---
+
+## Development Workflow
+
+### 1. Every change starts with a GitHub Issue
+
+Before writing any code:
+1. Find the relevant issue in the [GitHub Project board](https://github.com/khatavani-app/khatavani/projects)
+2. Assign it to yourself (or confirm Kiro has assigned it)
+3. Move it to **In Progress**
+4. Create a branch from `develop`
+
+### 2. Branch naming
+
+```
+feature/KHAT-{issue-number}-short-description
+fix/KHAT-{issue-number}-short-description
+chore/KHAT-{issue-number}-short-description
+docs/KHAT-{issue-number}-short-description
+spike/KHAT-{issue-number}-short-description
+```
+
+Examples:
+```
+feature/KHAT-042-billing-gst-engine
+fix/KHAT-067-paise-rounding-loose-items
+docs/KHAT-012-adr-offline-sync
+```
+
+### 3. Commit message format (Conventional Commits)
+
+```
+<type>(<scope>): <description> [KHAT-<number>]
+```
+
+Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `security`, `perf`
+
+Scopes: `api`, `mobile`, `desktop`, `infra`, `adr`, `ci`, `auth`, `billing`, `inventory`, `khata`, `gst`
+
+Examples:
+```
+feat(api): add GST calculation endpoint [KHAT-42]
+fix(mobile): correct paise rounding on loose items [KHAT-67]
+test(api): add unit tests for billing service [KHAT-42]
+docs(adr): add ADR-003 financial precision decision [KHAT-12]
+chore(infra): update Docker Compose resource limits [KHAT-55]
+security(api): add rate limiting to public endpoints [KHAT-88]
+```
+
+### 4. Open a Pull Request
+
+- Target branch: `develop` (never `main` directly)
+- Use the PR template (auto-populated)
+- Reference the issue: `Closes #42`
+- Paste Reviewer Agent findings and how they were addressed
+
+### 5. CI must pass before merge
+
+All of these must be green:
+- ESLint (no errors)
+- TypeScript type check (no errors)
+- Unit tests (coverage ≥ 80%)
+- npm audit (no high severity)
+- Build (all packages compile)
+
+---
+
+## Branch Strategy
+
+| Branch | Purpose | Protection |
+|---|---|---|
+| `main` | Production-ready. Tagged releases only. | PR required + CI pass + no direct push |
+| `develop` | Integration branch. All features merge here. | PR required + CI pass |
+| `feature/KHAT-*` | Feature development | None |
+| `fix/KHAT-*` | Bug fixes | None |
+| `release/vX.Y.Z` | Release candidate preparation | PR required |
+
+---
+
+## Non-Negotiable Code Rules
+
+> Violations block merges. Reviewer Agent enforces these automatically.
+
+| Rule | Why |
+|---|---|
+| Money in paise (integer). No floats. | GST reconciliation accuracy |
+| Weights in grams (integer). No floats. | Loose-item calculation accuracy |
+| Soft deletes only on financial records | GST 6-year archival mandate |
+| All new endpoints have OpenAPI decorators | API-first discipline |
+| No secrets in code or committed .env files | Security |
+| TenantGuard on all shop-scoped endpoints | Multi-tenant data isolation |
+| No `console.log` in production code | Use NestJS Logger |
+| Unit test coverage ≥ 80% on changed files | Quality gate |
+
+See [.kiro/steering/coding-standards.md](./.kiro/steering/coding-standards.md) for full standards.
+
+---
+
+## Running Tests Locally
+
+```bash
+# All unit tests
+npm run test
+
+# Single package
+npm run test --workspace=services/api
+
+# With coverage
+npm run test -- --coverage
+
+# Watch mode (development only)
+npm run test -- --watch
+```
+
+---
+
+## Architecture Decisions
+
+When you make a significant architecture decision:
+
+1. Create a new ADR in `docs/adr/ADR-NNN-title.md` using the template below
+2. Status: `Proposed` → get sign-off → `Accepted`
+3. Reference the ADR in the PR description
+
+```markdown
+# ADR-NNN: Title
+
+**Date:** YYYY-MM-DD
+**Status:** Proposed | Accepted | Deprecated | Superseded by ADR-NNN
+**Deciders:** [Names]
+**Tags:** [relevant tags]
+
+## Context
+## Decision
+## Consequences
+## Alternatives Considered
+```
+
+---
+
+## Questions?
+
+Kiro is the first point of contact. Open a GitHub Issue with the `spike` template if investigation is needed before writing code.

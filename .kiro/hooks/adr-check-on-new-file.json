@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "ADR Format Validator",
+      "trigger": "PostFileCreate",
+      "matcher": "docs/adr/.*\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "A new ADR file was just created. Verify it has all required sections: Date, Status, Deciders, Context, Decision, Consequences, and Alternatives Considered. If any section is missing, add it with a placeholder comment. Keep the ADR index in docs/adr/ mentally noted for when the Docs Agent next runs a full audit."
+      }
+    }
+  ]
+}

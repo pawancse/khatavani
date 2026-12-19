@@ -1,0 +1,115 @@
+---
+inclusion: always
+---
+
+# Khatavani — Project Overview
+
+## What is Khatavani?
+
+Khatavani is a zero-hardware, GST-ready POS and local commerce platform for Indian shopkeepers. It turns any Android/iOS phone into a full POS terminal with no hardware investment required.
+
+**Target segments:**
+- 🛒 Kirana & Mini-Mart (Phase 0–2 primary focus)
+- 💊 Pharmacy / Chemist
+- 🍽️ Restaurant / Café / Bakery
+- 👕 Apparel & Footwear
+
+---
+
+## Repository Layout
+
+```
+khatavani/                        ← Turborepo monorepo root
+├── apps/
+│   ├── mobile/                   ← React Native (Android + iOS)
+│   ├── desktop/                  ← Angular (CA portal, support, marketing)
+│   └── docs/                     ← Docusaurus documentation site
+├── services/
+│   ├── api/                      ← NestJS API Gateway (primary backend)
+│   ├── sync/                     ← PowerSync server configuration
+│   └── gst-export/               ← Python Lambda: GSTR-1/3B aggregation
+├── packages/
+│   ├── shared-types/             ← Shared TypeScript interfaces and enums
+│   ├── ui-components/            ← Shared UI primitives (if any cross-app)
+│   └── gst-utils/                ← GST math: paise/grams integer math, formatRupees
+├── infra/
+│   ├── aws/                      ← AWS CDK stacks (TypeScript)
+│   ├── docker/                   ← Docker Compose (dev + prod)
+│   └── keycloak/                 ← Keycloak realm export JSON
+├── docs/
+│   └── adr/                      ← Architecture Decision Records
+└── .kiro/
+    ├── steering/                 ← Kiro context documents (this folder)
+    └── hooks/                    ← Kiro automation hooks
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Mobile | React Native (Android + iOS) |
+| Desktop | Angular |
+| API | NestJS (Node.js / TypeScript) |
+| ORM | Prisma (PostgreSQL) |
+| Primary DB | PostgreSQL on AWS RDS free tier |
+| Event Ledger | AWS DynamoDB (append-only, 25GB free) |
+| Offline Sync | WatermelonDB (device) + PowerSync (self-hosted EC2) |
+| Auth | Keycloak (self-hosted on EC2, Docker) |
+| Infra as Code | AWS CDK (TypeScript) |
+| CI/CD | GitHub Actions |
+| Containers | Docker Compose on EC2 t2.micro |
+| Monitoring | CloudWatch → Grafana OSS |
+| AWS Region | ap-south-1 (Mumbai) |
+
+---
+
+## User Roles
+
+| Role | Description | Primary App |
+|---|---|---|
+| `shopkeeper` | Owns and operates a shop; full POS access | Mobile + Desktop |
+| `customer` | End customer who browses storefront and places orders | Mobile (storefront) |
+| `ca_auditor` | Chartered Accountant; view-only access to reports and GST exports | Desktop |
+| `support` | Customer support agent; can view shop/customer data | Desktop |
+| `marketing` | Views analytics and campaigns | Desktop |
+| `sales` | Onboards new shops; views acquisition metrics | Desktop |
+| `super_admin` | Platform administrator; full access | Desktop |
+
+---
+
+## AWS Services in Use
+
+| Service | Free Tier | Purpose |
+|---|---|---|
+| EC2 t2.micro | 750 hrs/month | App server (Docker Compose: API + Keycloak + PowerSync + Grafana) |
+| RDS PostgreSQL t3.micro | 750 hrs + 20GB | Primary relational database |
+| DynamoDB | 25GB + 25 WCU/RCU | Append-only ledger events |
+| S3 | 5GB + 20K GET | PDF receipts, backups, assets |
+| CloudWatch | 10 metrics, 5GB logs | Monitoring, structured logs |
+| SES | 62K emails/month (from EC2) | Email notifications, reminders |
+| ECR | 500MB/month | Docker image registry |
+| Lambda | 1M requests/month | GST export aggregation, async jobs |
+| API Gateway | 1M calls/month | Optional REST API proxy |
+| Parameter Store | Free (standard) | All secrets and config — NEVER in code |
+
+---
+
+## Key Business Rules (Always Enforce)
+
+1. **Money = paise (integer).** ₹1.50 = 150. Zero floats on financial fields.
+2. **Weights = grams (integer).** 1.5kg = 1500. Zero floats on weight fields.
+3. **Soft deletes only.** GST mandates 6-year archival. `deleted_at` timestamp; never hard-delete finalized records.
+4. **Invoice numbers are sequential and gapless** per shop per financial year: `SHOP001/2024-25/000001`.
+5. **Finalized bills are immutable.** No updates to finalized bills — only amendment bills.
+6. **All secrets in AWS Parameter Store.** Never in code, `.env` files committed to repo, or logs.
+7. **Every API endpoint has OpenAPI decorators.** CI enforces this.
+
+---
+
+## Current Phase
+
+**Phase 0 — Foundation & Tooling Setup** (In Progress)
+
+See `ProjectPlans/implementation-plan.md` for the full phased plan.

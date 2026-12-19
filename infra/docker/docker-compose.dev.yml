@@ -1,0 +1,90 @@
+version: '3.9'
+
+# ─── Khatavani Local Development Stack ────────────────────────────────────────
+# Usage: docker compose -f infra/docker/docker-compose.dev.yml up -d
+# Prerequisites: Docker Desktop running
+#
+# Services started:
+#   - PostgreSQL (port 5432)
+#   - DynamoDB Local via LocalStack (port 8000)
+#   - Keycloak (port 8080)
+#   - PowerSync (port 8090)
+#   - Adminer — DB GUI (port 8888)
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ─── PostgreSQL ─────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: khatavani-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: khatavani
+      POSTGRES_PASSWORD: khatavani_dev_password
+      POSTGRES_DB: khatavani_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U khatavani -d khatavani_dev']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── LocalStack (DynamoDB Local) ─────────────────────────────────────────────
+  localstack:
+    image: localstack/localstack:3
+    container_name: khatavani-localstack
+    restart: unless-stopped
+    environment:
+      SERVICES: dynamodb,s3,ses,ssm
+      DEFAULT_REGION: ap-south-1
+      AWS_DEFAULT_REGION: ap-south-1
+      LOCALSTACK_AUTH_TOKEN: ''  # Not needed for free tier services
+    ports:
+      - '4566:4566'
+    volumes:
+      - localstack_data:/var/lib/localstack
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -f http://localhost:4566/_localstack/health || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ─── Keycloak ────────────────────────────────────────────────────────────────
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: khatavani-keycloak
+    restart: unless-stopped
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin_dev_password
+      KC_DB: dev-mem  # In-memory for local dev; RDS in production
+      KC_HEALTH_ENABLED: 'true'
+    ports:
+      - '8080:8080'
+    volumes:
+      - ../../infra/keycloak:/opt/keycloak/data/import
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -f http://localhost:8080/health/ready || exit 1']
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  # ─── Adminer (Database GUI) ──────────────────────────────────────────────────
+  adminer:
+    image: adminer:4
+    container_name: khatavani-adminer
+    restart: unless-stopped
+    ports:
+      - '8888:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  localstack_data:
