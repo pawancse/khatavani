@@ -110,6 +110,12 @@ khatavani/                        ← Turborepo monorepo root
 
 ## Target Sandbox Edge
 
+- Phase 0 is not complete until an approved sandbox deployment is verified.
+  Phase 1 uses the same protected sandbox pipeline for its changes.
+- The owner approved the projected sandbox baseline, not a guarantee of
+  Free Tier eligibility. Verify account usage and eligibility before AWS writes.
+- Keep sandbox resources running for owner-monitored testing. Teardown must
+  not run automatically and requires a separate explicit approval.
 - Use one persistent CloudFront distribution for the sandbox hostname. Route
   application paths to the sandbox origin and documentation paths to GitHub
   Pages; require HTTPS on both viewer and origin connections.

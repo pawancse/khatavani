@@ -144,6 +144,15 @@ and publishes it at `https://sandbox.khatavani.in/dev/docs/`. It runs on pushes
 to `develop`; the `github-pages` environment must allow deployments from
 `develop`. The URL becomes available after a successful deployment.
 
+## Sandbox Deployment Image Checks
+
+After the existing tests, security scan, and infrastructure checks pass, CI
+builds the API image and fails on high or critical Trivy findings for pull
+requests and pushes to `develop`. The image is tagged with the commit SHA. This
+check does not authenticate to AWS, publish the image, or deploy resources.
+Protected sandbox provisioning, deployment, smoke tests, and separately
+approved teardown are not yet implemented.
+
 ## Verifying Sandbox AWS Access
 
 The manually triggered **Verify Sandbox AWS Read Access** workflow checks
