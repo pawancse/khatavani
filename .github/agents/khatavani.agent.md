@@ -73,6 +73,8 @@ not actually performed.
 - Tenant authorization verifies an active membership for the authenticated
   Keycloak subject and active shop; run `TenantGuard` before `RolesGuard` and
   use shop-role metadata for membership-specific permissions.
+- Keep the exported Keycloak realm aligned with the API, mobile, and desktop
+  clients; public clients use authorization code with PKCE S256 and no secret.
 - Never commit secrets or log credentials, tokens, or sensitive identifiers.
 - Follow the repository's API documentation, validation, error-shape, testing,
   logging, and definition-of-done requirements in the steering documents.

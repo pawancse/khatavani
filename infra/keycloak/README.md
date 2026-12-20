@@ -18,7 +18,9 @@ imported automatically:
 - `khatavani-mobile` — public client, authorization-code + PKCE (S256), for the
   React Native app. Redirect URIs use the custom scheme
   `in.khatavani.mobile:/callback` and `in.khatavani.mobile:/logout`.
-- An API audience mapper on both clients adds `khatavani-api` to access tokens,
+- `khatavani-desktop` — public Angular SPA client, authorization-code + PKCE
+  (S256), for local development at `http://localhost:4200`.
+- An API audience mapper on all clients adds `khatavani-api` to access tokens,
   but not ID tokens. The API requires this audience and `typ: Bearer`.
 - A legacy `shop_id` user-attribute token mapper; tenant access is checked
   against active database memberships rather than this claim.
