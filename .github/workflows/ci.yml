@@ -82,7 +82,7 @@ jobs:
     name: Docker Image Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Build API image without publishing
         run: docker build -f services/api/Dockerfile -t khatavani-api:ci .
