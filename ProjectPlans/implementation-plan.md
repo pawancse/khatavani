@@ -40,7 +40,11 @@ Build a zero-hardware, GST-ready POS and local commerce platform for Indian shop
 | Lambda                  | 1M requests/month           | Lightweight async jobs            |
 | API Gateway             | 1M calls/month              | API routing                       |
 
-> ⚠️ **Cost note:** Running two EC2 t2.micro instances will split the 750 free hours. Use Docker Compose on a **single** t2.micro to run all services together during dev/beta. Post free-tier, split to t3.small (~$15/month each).
+> ⚠️ **Cost note:** These are planning assumptions, not verified account
+> entitlements or a complete account-specific estimate. The owner approved the
+> projected sandbox baseline; verify usage and eligibility before AWS writes.
+> Separate environments, retained resources, and shared routing can incur
+> additional charges and require their own applicable approvals.
 
 ---
 
@@ -122,21 +126,47 @@ Epic → Feature Stories (OpenAPI spec) → Implementation Issues → Test Issue
 
 - Lint + type-check on PR
 - Unit test on PR
-- Docker build on merge to develop
-- Docker push to ECR on merge to main
+- Phase 0 requires a verified sandbox deployment; Phase 1 uses the same
+  protected sandbox pipeline.
+- Target sandbox CI in `us-east-2`: merge to `develop` → scans and tests →
+  provision → deploy → application tests → separate manual teardown approval →
+  terminate only verified synthetic-only sandbox resources. Cloud writes require
+  the protected sandbox environment and the AWS cost and change gate.
+- Report failed tests, failed cleanup, residual resources, and possible charges.
+  Preserve shared routing, DNS, GitHub Pages, and all non-sandbox data.
+- After all implementation phases pass, require owner approval before automatic
+  promotion from `develop` to `main`; use `develop` and sandbox during those
+  phases. Dev, QA, staging, and production require separate protected
+  environments, release-specific sign-offs, and approvals.
+- Promote the same identifiable immutable release artifact from `main` through
+  dev → QA → staging → production, without skipping a stage or its sign-off.
+- The existing `main` deployment workflow is not the sandbox pipeline and must
+  be made safe and gated before promotion.
 - Security scans: Trivy, Semgrep, npm audit (all free)
 
 ### Task 3: AWS Infrastructure Bootstrap
 
-- EC2 t2.micro, RDS PostgreSQL t3.micro, DynamoDB, S3, CloudWatch
+- Sandbox baseline: EC2 `t3.small`, PostgreSQL `db.t3.micro`, DynamoDB, S3,
+  CloudWatch and supporting resources; the existing dev/prod CDK must not be
+  deployed unchanged.
 - AWS CDK (TypeScript) in `infra/aws/`
 - AWS Parameter Store for all secrets
+- Owner approved the projected sandbox baseline; verify actual account usage,
+  Free Tier eligibility, final permissions, and residual costs before AWS
+  writes. Shared routing/DNS, other environments, and teardown remain separately
+  controlled and approved.
+- Use synthetic data only in the temporary sandbox. Teardown must establish
+  resource ownership and data classification; tags alone are insufficient.
+  Protect shared resources and all dev, QA, staging, production, and real-user
+  data. Dev and later environments are persistent and require separate approval.
+- Each recreated sandbox starts fresh: automate migrations and required
+  synthetic seed or tool configuration through version-controlled scripts.
 
 ### Task 4: Docker Compose Stack on EC2
 
 - Keycloak + PowerSync + NestJS API + Grafana OSS
 - Nginx reverse proxy + Let's Encrypt SSL
-- Single t2.micro (Docker Compose resource limits)
+- Single `t3.small` sandbox host; validate Docker Compose resource limits.
 
 ### Task 5: Keycloak RBAC Configuration
 
@@ -156,6 +186,9 @@ Epic → Feature Stories (OpenAPI spec) → Implementation Issues → Test Issue
 ---
 
 ## Phase 1 — Core API & Data Foundation
+
+Use the Phase 0 sandbox pipeline for Phase 1 changes and verify deployment and
+application tests; this does not authorize dev or production infrastructure.
 
 ### Task 7: Database Schema Design & Migration System
 

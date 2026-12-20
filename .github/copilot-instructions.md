@@ -49,6 +49,11 @@ work. The selected Copilot agent should work within its capabilities; do not
 claim to have assigned work to another agent or updated GitHub tracking unless
 that action was actually available and performed.
 
+Phase 0 requires a verified sandbox deployment; Phase 1 uses the same
+protected sandbox pipeline. The owner approved the projected sandbox baseline;
+verify account usage and eligibility before AWS writes. Sandbox approval does
+not authorize shared DNS changes, other environments, or teardown.
+
 ## Keep agent guidance current
 
 Before implementation, inspect the relevant code and existing guidance. If

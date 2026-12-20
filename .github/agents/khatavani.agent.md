@@ -43,6 +43,9 @@ Apply the relevant role's responsibilities and closeout requirements from
   gate below.
   Sandbox AWS workflows use the protected `sandbox` GitHub environment,
   restricted to `develop`, with short-lived, least-privilege OIDC roles.
+  Phase 0 requires a verified sandbox deployment; Phase 1 uses the same
+  sandbox pipeline. The owner approved the projected sandbox baseline, but
+  account usage and eligibility still require verification before AWS writes.
   Use a persistent shared CloudFront distribution for the sandbox hostname;
   validate HTTPS and routing after each successful `develop` deployment build.
   Pull requests run offline checks only. Sandbox teardown must not remove the
@@ -52,7 +55,7 @@ Apply the relevant role's responsibilities and closeout requirements from
   checks, and report exact results.
 - **Docs:** maintain the VitePress site in `apps/docs/`, source ADRs from
   `docs/adr/`, keep API documentation aligned, and deploy to GitHub Pages from
-  `main`; CI checks `@ApiOperation` on controller routes.
+  `develop`; CI checks `@ApiOperation` on controller routes.
 - Serve API reference pages with self-hosted RapiDoc while retaining Nest
   Swagger decorators and OpenAPI generation. Keep `/api/docs-json` and
   `/api/docs-yaml`; do not re-enable `SwaggerModule.setup`, because the
