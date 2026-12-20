@@ -15,8 +15,9 @@ COPY services/api/prisma ./services/api/prisma
 COPY packages/shared-types/package*.json ./packages/shared-types/
 COPY packages/gst-utils/package*.json ./packages/gst-utils/
 
-# Install all dependencies (including dev — needed for build)
-RUN npm ci --workspace=services/api --workspace=packages/shared-types --workspace=packages/gst-utils
+# The selected workspaces do not install the root's dev-only Husky dependency.
+RUN npm pkg delete scripts.prepare \
+    && npm ci --workspace=services/api --workspace=packages/shared-types --workspace=packages/gst-utils
 
 # Copy source
 COPY services/api/ ./services/api/
