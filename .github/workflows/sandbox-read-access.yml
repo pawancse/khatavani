@@ -1,0 +1,60 @@
+name: Verify Sandbox AWS Read Access
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Verify sandbox role authentication
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: sandbox
+    permissions:
+      id-token: write
+    env:
+      AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-read-oidc-token
+    steps:
+      - name: Validate branch and role configuration
+        env:
+          AWS_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+            echo "::error::This check must run from develop."
+            exit 1
+          fi
+          if [ -z "$AWS_ROLE_ARN" ]; then
+            echo "::error::The sandbox read-only role is not configured."
+            exit 1
+          fi
+
+      - name: Request short-lived GitHub OIDC token
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const fs = require('node:fs/promises');
+            const token = await core.getIDToken('sts.amazonaws.com');
+            await fs.writeFile(process.env.AWS_WEB_IDENTITY_TOKEN_FILE, token, {
+              mode: 0o600,
+              flag: 'wx',
+            });
+
+      - name: Verify AWS role authentication
+        env:
+          AWS_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
+          AWS_ROLE_SESSION_NAME: sandbox-read-check
+          AWS_DEFAULT_REGION: ap-south-1
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_CONFIG_FILE: /dev/null
+          AWS_SHARED_CREDENTIALS_FILE: /dev/null
+        run: |
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE
+          unset AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI
+          unset AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
+          aws sts get-caller-identity --no-cli-pager --output json > /dev/null
+          echo "Sandbox role authentication succeeded."
+
+      - name: Remove temporary OIDC token
+        if: always()
+        run: rm -f -- "$AWS_WEB_IDENTITY_TOKEN_FILE"

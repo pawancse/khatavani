@@ -139,6 +139,18 @@ npm run build -w @khatavani/docs
 The docs site runs at http://localhost:5173 (or the next available port).
 ADRs are automatically copied from `docs/adr/` into the site on each start.
 
+## Verifying Sandbox AWS Access
+
+The manually triggered **Verify Sandbox AWS Read Access** workflow checks only
+authentication for the read-only role in the protected `sandbox` environment.
+It requires the `AWS_READ_ROLE_ARN` environment secret, the `develop` branch,
+and environment reviewer approval. It does not check billing permissions, call
+Cost Explorer, or create AWS resources.
+
+GitHub requires a manually triggered workflow to exist on the repository's
+default branch before it can be dispatched. Once it is available there and on
+`develop`, run it from `develop` and approve the environment deployment.
+
 ---
 
 ## Architecture Decisions
