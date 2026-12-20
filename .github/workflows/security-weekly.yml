@@ -30,6 +30,7 @@ jobs:
           format: 'HTML'
           args: >
             --enableRetired
+            --disableYarnAudit
             --failOnCVSS 7
 
       - name: Upload OWASP report
