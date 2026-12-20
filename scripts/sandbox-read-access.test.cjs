@@ -25,6 +25,7 @@ test('token creation, authentication, and cleanup share a runner-local path', ()
   const paths = [
     'Request short-lived GitHub OIDC token',
     'Verify AWS role authentication',
+    'Check sandbox prerequisites',
     'Remove temporary OIDC token',
   ].map((name) => {
     const match = step(name).match(/^\s+AWS_WEB_IDENTITY_TOKEN_FILE:\s*(.+)$/m);
@@ -34,4 +35,12 @@ test('token creation, authentication, and cleanup share a runner-local path', ()
 
   assert.match(paths[0], /^\$\{\{\s*runner\.temp\s*\}\}\//);
   assert.ok(paths.every((tokenPath) => tokenPath === paths[0]));
+});
+
+test('prerequisite checks are opt-in and use the protected sandbox environment', () => {
+  assert.match(workflow, /environment: sandbox/);
+  assert.match(workflow, /check_prerequisites:\n(?:.*\n)*?\s+default: false/);
+  assert.match(step('Checkout prerequisite check'), /if: \$\{\{ inputs\.check_prerequisites \}\}/);
+  assert.match(step('Check sandbox prerequisites'), /if: \$\{\{ inputs\.check_prerequisites \}\}/);
+  assert.match(step('Check sandbox prerequisites'), /AWS_DEFAULT_REGION: us-east-2/);
 });
