@@ -146,11 +146,16 @@ to `develop`; the `github-pages` environment must allow deployments from
 
 ## Verifying Sandbox AWS Access
 
-The manually triggered **Verify Sandbox AWS Read Access** workflow checks only
+The manually triggered **Verify Sandbox AWS Read Access** workflow checks
 authentication for the read-only role in the protected `sandbox` environment.
 It requires the `AWS_READ_ROLE_ARN` environment secret, the `develop` branch,
-and environment reviewer approval. It does not check billing permissions, call
-Cost Explorer, or create AWS resources.
+and environment reviewer approval. Optionally select `check_prerequisites` to
+check for an existing default VPC and regional `t3.small` EC2 and PostgreSQL
+16 `db.t3.micro` RDS offerings in `us-east-2`. The check requires read access
+to the relevant EC2 and RDS describe APIs and does not print resource IDs.
+Regional offerings do not guarantee quota or capacity. The workflow does not
+check account billing, credits, resource ownership, or actual availability,
+call Cost Explorer, or create AWS resources.
 
 GitHub requires a manually triggered workflow to exist on the repository's
 default branch before it can be dispatched. Once it is available there and on

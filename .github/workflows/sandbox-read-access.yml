@@ -2,6 +2,11 @@ name: Verify Sandbox AWS Read Access
 
 on:
   workflow_dispatch:
+    inputs:
+      check_prerequisites:
+        description: Check Ohio sandbox VPC and instance offerings using read-only APIs
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -13,6 +18,7 @@ jobs:
     environment: sandbox
     permissions:
       id-token: write
+      contents: read
     steps:
       - name: Validate branch and role configuration
         env:
@@ -55,6 +61,26 @@ jobs:
           unset AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
           aws sts get-caller-identity --no-cli-pager --output json > /dev/null
           echo "Sandbox role authentication succeeded."
+
+      - name: Checkout prerequisite check
+        if: ${{ inputs.check_prerequisites }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check sandbox prerequisites
+        if: ${{ inputs.check_prerequisites }}
+        env:
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-read-oidc-token
+          AWS_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
+          AWS_ROLE_SESSION_NAME: sandbox-read-check
+          AWS_DEFAULT_REGION: us-east-2
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_CONFIG_FILE: /dev/null
+          AWS_SHARED_CREDENTIALS_FILE: /dev/null
+        run: |
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE
+          unset AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI
+          unset AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
+          node scripts/sandbox-prerequisites.cjs
 
       - name: Remove temporary OIDC token
         if: always()
