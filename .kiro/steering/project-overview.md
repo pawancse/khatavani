@@ -61,7 +61,7 @@ khatavani/                        ← Turborepo monorepo root
 | CI/CD | GitHub Actions |
 | Containers | Docker Compose on EC2 t2.micro |
 | Monitoring | CloudWatch → Grafana OSS |
-| AWS Region | ap-south-1 (Mumbai) |
+| AWS Region | Sandbox: us-east-2 (Ohio); later environments require approval |
 
 ---
 
@@ -105,6 +105,22 @@ khatavani/                        ← Turborepo monorepo root
 5. **Finalized bills are immutable.** No updates to finalized bills — only amendment bills.
 6. **All secrets in AWS Parameter Store.** Never in code, `.env` files committed to repo, or logs.
 7. **Every API endpoint has OpenAPI decorators.** CI enforces this.
+
+---
+
+## Target Sandbox Edge
+
+- Use one persistent CloudFront distribution for the sandbox hostname. Route
+  application paths to the sandbox origin and documentation paths to GitHub
+  Pages; require HTTPS on both viewer and origin connections.
+- After each successful `develop` deployment build, test HTTPS and routing.
+  Pull requests run offline checks only. Cloud writes require the protected
+  sandbox environment and the AWS cost and change approval gate.
+- The distribution and GitHub Pages are shared infrastructure. Sandbox
+  teardown must preserve them and all non-sandbox data. DNS cutover and
+  shared-routing changes require separate approval.
+- This is a target design, not a deployed pipeline or permission to create
+  infrastructure. Later environments need separate requirements and approval.
 
 ---
 
