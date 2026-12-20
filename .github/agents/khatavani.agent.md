@@ -41,6 +41,8 @@ Apply the relevant role's responsibilities and closeout requirements from
 - **DevOps:** `infra/` and `.github/workflows/`; validate infrastructure and
   deployment changes, keep secrets out of code, and follow the AWS approval
   gate below.
+  Sandbox AWS workflows use the protected `sandbox` GitHub environment,
+  restricted to `develop`, with short-lived, least-privilege OIDC roles.
 - **QA:** tests and performance scripts; add focused coverage, run relevant
   checks, and report exact results.
 - **Docs:** maintain the VitePress site in `apps/docs/`, source ADRs from
