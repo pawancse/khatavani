@@ -1,5 +1,7 @@
+ARG NODE_IMAGE=node:22-alpine
+
 # ─── Stage 1: Builder ────────────────────────────────────────────────────────
-FROM node:20-alpine AS builder
+FROM ${NODE_IMAGE} AS builder
 
 WORKDIR /app
 
@@ -28,7 +30,7 @@ RUN npm run build --workspace=packages/gst-utils
 RUN npm run build --workspace=services/api
 
 # ─── Stage 2: Production ──────────────────────────────────────────────────────
-FROM node:20-alpine AS production
+FROM ${NODE_IMAGE} AS production
 
 # Security: run as non-root user
 RUN addgroup -g 1001 -S khatavani && adduser -S khatavani -u 1001

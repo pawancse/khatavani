@@ -77,6 +77,8 @@ not actually performed.
   closeout; meet the repository's 80% minimum for each metric.
 - Keep changes focused, preserve existing behavior, and report validation
   commands with their actual outcomes.
+- CI and the Docker publication workflow run `npm run test:coverage`; keep
+  API and GST utility coverage tests discoverable through those workspace tasks.
 
 ## Decisions and escalation
 

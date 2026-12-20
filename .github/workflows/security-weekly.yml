@@ -59,7 +59,7 @@ jobs:
     name: Full Semgrep Scan
     runs-on: ubuntu-latest
     permissions:
-      security-events: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - name: Install Semgrep
