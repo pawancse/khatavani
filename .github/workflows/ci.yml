@@ -36,6 +36,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Enforce OpenAPI operation summaries
+        run: npm run check:api-docs --workspace services/api
+
       - name: Run TypeScript type check
         run: npm run type-check
 
