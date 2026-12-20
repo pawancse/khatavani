@@ -117,7 +117,7 @@ Everything needed to write the first line of product code is in place: monorepo 
 - [ ] KHAT-004 — AWS Infrastructure Bootstrap (CDK)
 - [ ] KHAT-005 — Docker Compose Stack on EC2
 - [ ] KHAT-006 — Keycloak RBAC Configuration
-- [ ] KHAT-007 — Documentation-as-Code (Docusaurus + OpenAPI)
+- [ ] KHAT-007 — Documentation-as-Code (VitePress + OpenAPI)
 
 ### Acceptance Criteria
 - [ ] Monorepo builds cleanly with ``npm run build``
@@ -125,7 +125,7 @@ Everything needed to write the first line of product code is in place: monorepo 
 - [ ] AWS free-tier resources provisioned via CDK
 - [ ] Docker Compose stack runs on EC2 t2.micro
 - [ ] All 7 Keycloak roles configured and realm exported to repo
-- [ ] Docusaurus site published to GitHub Pages
+- [ ] VitePress site published to GitHub Pages
 
 ### Phase
 Phase 0
@@ -262,28 +262,28 @@ Write-Host "  → KHAT-006 created" -ForegroundColor Gray
 
 # KHAT-007
 gh issue create --repo $REPO `
-    --title "📖 [KHAT-007] Documentation-as-Code (Docusaurus + OpenAPI)" `
+    --title "📖 [KHAT-007] Documentation-as-Code (VitePress + OpenAPI)" `
     --label "story,phase-0,docs,needs-review" `
     --milestone "Phase 0: Foundation & Tooling" `
     --body "## Story: Documentation-as-Code Setup
 
 **Parent Epic:** #1
-**Branch:** ``feature/KHAT-007-docusaurus-openapi``
+**Branch:** ``feature/KHAT-007-vitepress-openapi``
 
 ### User Story
 As a developer, I want API docs and architecture docs auto-published so they are always in sync with the code.
 
 ### Acceptance Criteria
-- [ ] Docusaurus scaffolded in ``apps/docs/``
+- [ ] VitePress scaffolded in ``apps/docs/`` with no legacy framework dependencies
 - [ ] GitHub Actions publishes to GitHub Pages on merge to main
-- [ ] NestJS Swagger UI at ``/api/docs`` in development
-- [ ] OpenAPI JSON exported and embedded in Docusaurus
+- [ ] NestJS API reference (RapiDoc) at ``/api/docs`` in development
+- [ ] OpenAPI JSON exported and linked from the VitePress site
 - [ ] ADR index page lists all ADRs
 - [ ] CI enforces ``@ApiOperation`` on all new controller methods
 
 ### Test Requirements
 - [ ] CI step fails when a controller method lacks ``@ApiOperation``
-- [ ] Docusaurus build passes with no broken links" 2>&1 | Out-Null
+- [ ] VitePress build passes with no broken links" 2>&1 | Out-Null
 Write-Host "  → KHAT-007 created" -ForegroundColor Gray
 
 Write-Host ""

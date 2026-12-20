@@ -1,0 +1,10 @@
+{
+  "name": "swagger-ui-dist",
+  "version": "0.0.0-khatavani.1",
+  "private": true,
+  "main": "index.js",
+  "files": [
+    "absolute-path.js",
+    "index.js"
+  ]
+}

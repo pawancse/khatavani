@@ -1,10 +1,10 @@
-# Docusaurus build output
+# VitePress build output
 build/
-.docusaurus/
+.vitepress/cache/
 
 # ADRs are copied here at build time from docs/adr/ — do not commit the copies
-docs/adr/
+docs/adr/adr-*.md
 
-# Generated API docs from swagger.json
+# Generated API docs from openapi.json
 docs/api/*.mdx
 docs/api/sidebar.ts

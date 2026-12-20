@@ -3,7 +3,7 @@
 The Khatavani API is a RESTful NestJS service running at `/api/v1/`.
 
 All endpoints require a Keycloak Bearer token (`Authorization: Bearer <token>`).  
-Interactive documentation is available at `https://khatavani.in/api/docs` (Swagger UI).
+Interactive documentation is available at `https://khatavani.in/api/docs` (RapiDoc).
 
 ## Authentication
 
@@ -66,17 +66,17 @@ Shop IDs are validated as UUIDs; `keycloakSub` is a Keycloak subject identifier.
 
 ### Task 8 verification
 
-The full OpenAPI specification is generated from NestJS Swagger decorators. Run the API locally to access Swagger UI and the live specification:
+The full OpenAPI specification is generated from NestJS Swagger decorators. Run the API locally to access RapiDoc and the live specification:
 
 ```bash
 # Start the API
 npm run dev --workspace=services/api
 
-# Swagger UI: http://localhost:3000/api/docs
+# RapiDoc: http://localhost:3000/api/docs
 # OpenAPI JSON: http://localhost:3000/api/docs-json
 ```
 
-The Docusaurus site contains this overview; interactive endpoint documentation is served by Swagger UI.
+This site contains this overview; interactive endpoint documentation is served by RapiDoc.
 
 Targeted Shop module verification:
 

@@ -129,14 +129,14 @@ npm run test -w services/api -- --watch
 # Install docs dependencies (first time)
 npm install
 
-# Start the docs dev server (copies ADRs, then starts Docusaurus)
+# Start the docs dev server (copies ADRs, then starts VitePress)
 npm run dev -w @khatavani/docs
 
 # Build the static site
 npm run build -w @khatavani/docs
 ```
 
-The docs site runs at http://localhost:3000 (or the next available port).  
+The docs site runs at http://localhost:5173 (or the next available port).
 ADRs are automatically copied from `docs/adr/` into the site on each start.
 
 ---

@@ -85,6 +85,6 @@ venv/
 services/api/prisma/migrations/dev.db
 services/api/prisma/*.db
 
-# ─── Docusaurus ──────────────────────────────────────────────────────────────
-apps/docs/.docusaurus
+# ─── VitePress ───────────────────────────────────────────────────────────────
+apps/docs/.vitepress/cache
 apps/docs/.cache-loader
