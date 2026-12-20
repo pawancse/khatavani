@@ -87,6 +87,14 @@ jobs:
       - name: Build API image without publishing
         run: docker build -f services/api/Dockerfile -t khatavani-api:ci .
 
+      - name: Scan API image
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # master
+        with:
+          image-ref: khatavani-api:ci
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+
   aws-infrastructure:
     name: AWS CDK Build & Tests
     runs-on: ubuntu-latest
