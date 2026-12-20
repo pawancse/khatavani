@@ -115,14 +115,14 @@ jobs:
         run: npm audit --audit-level=high
         continue-on-error: false
 
+      - name: Install Semgrep
+        run: python -m pip install semgrep==1.190.0
+
       - name: Semgrep SAST scan
-        uses: returntocorp/semgrep-action@v1
-        with:
-          config: >-
-            p/typescript
-            p/nodejs
-            p/owasp-top-ten
-            p/secrets
+        run: >-
+          semgrep scan --error --metrics=off
+          --config p/typescript --config p/nodejs
+          --config p/owasp-top-ten --config p/secrets
 
   # ─── Build ──────────────────────────────────────────────────────────────────
   build:
