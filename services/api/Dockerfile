@@ -17,7 +17,8 @@ COPY packages/shared-types/package*.json ./packages/shared-types/
 COPY packages/gst-utils/package*.json ./packages/gst-utils/
 
 # Install all dependencies (including dev — needed for build)
-RUN npm ci --workspace=services/api --workspace=packages/shared-types --workspace=packages/gst-utils
+RUN npm pkg delete scripts.prepare && \
+    npm ci --workspace=services/api --workspace=packages/shared-types --workspace=packages/gst-utils
 
 # Copy source
 COPY services/api/ ./services/api/
@@ -44,7 +45,8 @@ COPY services/api/prisma ./services/api/prisma
 COPY packages/shared-types/package*.json ./packages/shared-types/
 COPY packages/gst-utils/package*.json ./packages/gst-utils/
 
-RUN npm ci --workspace=services/api --workspace=packages/shared-types --workspace=packages/gst-utils --omit=dev
+RUN npm pkg delete scripts.prepare && \
+    npm ci --workspace=services/api --workspace=packages/shared-types --workspace=packages/gst-utils --omit=dev
 
 RUN npm run db:generate --workspace=services/api
 
