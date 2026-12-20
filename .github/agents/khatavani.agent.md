@@ -46,6 +46,8 @@ Apply the relevant role's responsibilities and closeout requirements from
   Phase 0 requires a verified sandbox deployment; Phase 1 uses the same
   sandbox pipeline. The owner approved the projected sandbox baseline, but
   account usage and eligibility still require verification before AWS writes.
+  Keep the sandbox running for owner-monitored testing; do not automatically
+  tear it down. Any later teardown requires separate explicit approval.
   Use a persistent shared CloudFront distribution for the sandbox hostname;
   validate HTTPS and routing after each successful `develop` deployment build.
   Pull requests run offline checks only. Sandbox teardown must not remove the

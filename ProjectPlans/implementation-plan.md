@@ -129,9 +129,10 @@ Epic → Feature Stories (OpenAPI spec) → Implementation Issues → Test Issue
 - Phase 0 requires a verified sandbox deployment; Phase 1 uses the same
   protected sandbox pipeline.
 - Target sandbox CI in `us-east-2`: merge to `develop` → scans and tests →
-  provision → deploy → application tests → separate manual teardown approval →
-  terminate only verified synthetic-only sandbox resources. Cloud writes require
-  the protected sandbox environment and the AWS cost and change gate.
+  provision → deploy → application tests. Keep sandbox resources running for
+  owner-monitored testing. Any later teardown must be separately triggered and
+  approved and may remove only verified synthetic-only sandbox resources. Cloud
+  writes require the protected sandbox environment and the AWS cost gate.
 - Report failed tests, failed cleanup, residual resources, and possible charges.
   Preserve shared routing, DNS, GitHub Pages, and all non-sandbox data.
 - After all implementation phases pass, require owner approval before automatic
@@ -155,7 +156,8 @@ Epic → Feature Stories (OpenAPI spec) → Implementation Issues → Test Issue
   Free Tier eligibility, final permissions, and residual costs before AWS
   writes. Shared routing/DNS, other environments, and teardown remain separately
   controlled and approved.
-- Use synthetic data only in the temporary sandbox. Teardown must establish
+- Use synthetic data only in sandbox. Keep resources running for owner-monitored
+  testing; teardown must establish
   resource ownership and data classification; tags alone are insufficient.
   Protect shared resources and all dev, QA, staging, production, and real-user
   data. Dev and later environments are persistent and require separate approval.

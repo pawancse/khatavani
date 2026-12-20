@@ -53,6 +53,8 @@ Phase 0 requires a verified sandbox deployment; Phase 1 uses the same
 protected sandbox pipeline. The owner approved the projected sandbox baseline;
 verify account usage and eligibility before AWS writes. Sandbox approval does
 not authorize shared DNS changes, other environments, or teardown.
+Keep the sandbox running for owner-monitored testing; do not automatically
+tear it down.
 
 ## Keep agent guidance current
 
