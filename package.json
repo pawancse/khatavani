@@ -8,6 +8,9 @@
     "services/*",
     "packages/*"
   ],
+  "dependencies": {
+    "swagger-ui-dist": "file:./services/api/vendor/swagger-ui-dist"
+  },
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
@@ -55,7 +58,10 @@
     },
     "effect@3": "3.22.6",
     "deepmerge-ts@7": "8.0.2",
-    "serialize-javascript@6": "7.1.5"
+    "serialize-javascript@6": "7.1.5",
+    "@nestjs/swagger": {
+      "swagger-ui-dist": "$swagger-ui-dist"
+    }
   },
   "engines": {
     "node": ">=20.0.0",

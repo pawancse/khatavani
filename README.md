@@ -97,7 +97,7 @@ npm run format       # Format all files with Prettier
 | **Docs site**           | [docs.khatavani.in](https://docs.khatavani.in) · source: `apps/docs/`        |
 | Implementation Plan     | [ProjectPlans/implementation-plan.md](./ProjectPlans/implementation-plan.md) |
 | Architecture Decisions  | [docs/adr/](./docs/adr/)                                                     |
-| API Reference (Swagger) | http://localhost:3000/api/docs (local)                                       |
+| API Reference (RapiDoc) | http://localhost:3000/api/docs (local)                                       |
 | Coding Standards        | [.kiro/steering/coding-standards.md](./.kiro/steering/coding-standards.md)   |
 | Agent Roles             | [.kiro/steering/agent-roles.md](./.kiro/steering/agent-roles.md)             |
 | Ticket Workflow         | [.kiro/steering/ticket-workflow.md](./.kiro/steering/ticket-workflow.md)     |

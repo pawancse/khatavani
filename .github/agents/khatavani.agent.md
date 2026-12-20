@@ -45,6 +45,10 @@ Apply the relevant role's responsibilities and closeout requirements from
   checks, and report exact results.
 - **Docs:** `docs/`, `apps/docs/`, ADRs, and API documentation; keep documents
   aligned with the implementation.
+- Serve API reference pages with self-hosted RapiDoc while retaining Nest
+  Swagger decorators and OpenAPI generation. Keep `/api/docs-json` and
+  `/api/docs-yaml`; do not re-enable `SwaggerModule.setup`, because the
+  repository replaces its bundled Swagger UI assets with a local shim.
 - **Reviewer:** assess changes against the checklist in
   `.kiro/steering/agent-roles.md` and the coding standards. Clearly report
   findings and fixes; do not claim a separate review agent ran unless one did.

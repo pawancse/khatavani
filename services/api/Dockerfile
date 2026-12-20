@@ -10,6 +10,7 @@ COPY tsconfig.base.json ./
 
 # Copy only the api service and its local package dependencies
 COPY services/api/package*.json ./services/api/
+COPY services/api/vendor/swagger-ui-dist ./services/api/vendor/swagger-ui-dist
 COPY services/api/prisma ./services/api/prisma
 COPY packages/shared-types/package*.json ./packages/shared-types/
 COPY packages/gst-utils/package*.json ./packages/gst-utils/
@@ -38,6 +39,7 @@ WORKDIR /app
 # Copy production dependencies only
 COPY package*.json ./
 COPY services/api/package*.json ./services/api/
+COPY services/api/vendor/swagger-ui-dist ./services/api/vendor/swagger-ui-dist
 COPY services/api/prisma ./services/api/prisma
 COPY packages/shared-types/package*.json ./packages/shared-types/
 COPY packages/gst-utils/package*.json ./packages/gst-utils/
