@@ -29,7 +29,7 @@ Every piece of work has a GitHub Issue before any code is written.
 | `bug` | Red `#d73a4a` | Defect |
 | `spike` | Yellow `#e4e669` | Time-boxed investigation |
 | `security` | Orange `#e08000` | Security issue or hardening |
-| `needs-review` | Grey `#cfd3d7` | Awaiting Reviewer Agent pass |
+| `needs-review` | Grey `#cfd3d7` | Reserved for the final lite review ticket |
 | `in-progress` | Green `#0e8a16` | Actively being worked on |
 | `blocked` | Dark red `#b60205` | Blocked on a dependency or decision |
 | `done` | Dark green `#006b75` | Complete and deployed |
@@ -60,10 +60,10 @@ Every piece of work has a GitHub Issue before any code is written.
 
 ```
 1. Kiro creates the Issue using the story template
-2. Issue labeled: story, phase-X, [backend|mobile|devops], needs-review
+2. Issue labeled: story, phase-X, [backend|mobile|devops]
 3. Kiro (or developer) creates branch: feature/KHAT-{number}-{slug}
 4. Assigned sub-agent implements with unit tests
-5. Reviewer Agent runs checklist — fixes issues inline
+5. Implementation checks and tests pass; no per-story full review pass
 6. PR opened referencing the issue (Closes #NNN)
 7. CI pipeline runs: lint → type-check → tests → security scan → build
 8. All checks green → merge to develop
@@ -71,12 +71,23 @@ Every piece of work has a GitHub Issue before any code is written.
 10. Kiro updates the parent Epic's child story checklist
 ```
 
+## Final Lite Review Policy
+
+- Do not run the full Reviewer Agent after every story or phase.
+- Create one dedicated final-stage ticket, KHAT-009, for the lite review.
+- Run the lite review only after all implementation phases are complete.
+- Do not enable or trigger automatic GHCP reviews during implementation.
+- The lite review is a bounded, one-pass review of the final diff, focused on
+  security, tenant isolation, financial and weight precision, secrets, API
+  contracts, data-loss risks, and changed-file test coverage.
+- Do not use repeated review passes or open parallel review work for phase delivery.
+
 ---
 
 ## Definition of Done (applies to every story)
 
 - [ ] All acceptance criteria in the issue are met
-- [ ] Code implemented and passes Reviewer Agent checklist
+- [ ] Code implemented and passes implementation tests and CI
 - [ ] Unit test coverage ≥ 80% on changed files
 - [ ] All CI checks passing (lint, type-check, tests, security scan, build)
 - [ ] OpenAPI documentation updated (all new endpoints decorated)
