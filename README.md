@@ -2,7 +2,7 @@
 
 > Zero-hardware, GST-ready POS and local commerce platform for Indian shopkeepers.
 
-[![CI](https://github.com/khatavani-app/khatavani/actions/workflows/ci.yml/badge.svg)](https://github.com/khatavani-app/khatavani/actions/workflows/ci.yml)
+[![CI](https://github.com/pawancse/khatavani/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/pawancse/khatavani/actions/workflows/ci.yml?query=branch%3Adevelop)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## What is Khatavani?
