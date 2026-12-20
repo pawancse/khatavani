@@ -13,8 +13,6 @@ jobs:
     environment: sandbox
     permissions:
       id-token: write
-    env:
-      AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-read-oidc-token
     steps:
       - name: Validate branch and role configuration
         env:
@@ -31,6 +29,8 @@ jobs:
 
       - name: Request short-lived GitHub OIDC token
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-read-oidc-token
         with:
           script: |
             const fs = require('node:fs/promises');
@@ -42,6 +42,7 @@ jobs:
 
       - name: Verify AWS role authentication
         env:
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-read-oidc-token
           AWS_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
           AWS_ROLE_SESSION_NAME: sandbox-read-check
           AWS_DEFAULT_REGION: ap-south-1
@@ -57,4 +58,6 @@ jobs:
 
       - name: Remove temporary OIDC token
         if: always()
+        env:
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-read-oidc-token
         run: rm -f -- "$AWS_WEB_IDENTITY_TOKEN_FILE"
