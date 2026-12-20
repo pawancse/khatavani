@@ -1,6 +1,5 @@
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
-import type { PluginOptions as OpenApiPluginOptions } from 'docusaurus-plugin-openapi-docs';
 
 const config: Config = {
   title: 'Khatavani',
@@ -20,28 +19,6 @@ const config: Config = {
     defaultLocale: 'en',
     locales: ['en'],
   },
-
-  plugins: [
-    [
-      'docusaurus-plugin-openapi-docs',
-      {
-        id: 'khatavani-api',
-        docsPluginId: 'classic',
-        config: {
-          api: {
-            specPath: '../../services/api/swagger.json',
-            outputDir: 'docs/api',
-            sidebarOptions: {
-              groupPathsBy: 'tag',
-              categoryLinkSource: 'tag',
-            },
-          } satisfies OpenApiPluginOptions['config'][string],
-        },
-      } satisfies [string, OpenApiPluginOptions][1],
-    ],
-  ],
-
-  themes: ['docusaurus-theme-openapi-docs'],
 
   presets: [
     [

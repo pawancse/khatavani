@@ -66,17 +66,17 @@ Shop IDs are validated as UUIDs; `keycloakSub` is a Keycloak subject identifier.
 
 ### Task 8 verification
 
-The full OpenAPI specification is generated from NestJS Swagger decorators. Run the API locally to access the live spec:
+The full OpenAPI specification is generated from NestJS Swagger decorators. Run the API locally to access Swagger UI and the live specification:
 
 ```bash
 # Start the API
 npm run dev --workspace=services/api
 
-# Download the OpenAPI JSON
-curl http://localhost:3000/api/docs-json -o services/api/swagger.json
+# Swagger UI: http://localhost:3000/api/docs
+# OpenAPI JSON: http://localhost:3000/api/docs-json
 ```
 
-The sidebar on the left will populate automatically once `swagger.json` is generated and the docs site is rebuilt.
+The Docusaurus site contains this overview; interactive endpoint documentation is served by Swagger UI.
 
 Targeted Shop module verification:
 

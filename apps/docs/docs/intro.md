@@ -46,4 +46,4 @@ These rules are enforced by ESLint, the Reviewer Agent, and CI on every PR:
 
 - [Getting Started](./development/getting-started) — set up your local dev environment
 - [Architecture Decisions](./adr) — understand why key decisions were made
-- [API Reference](./api) — full OpenAPI documentation
+- [API Reference](./api) — API overview and Swagger UI
