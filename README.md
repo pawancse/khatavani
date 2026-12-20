@@ -94,7 +94,7 @@ npm run format       # Format all files with Prettier
 
 | Document                | Location                                                                     |
 | ----------------------- | ---------------------------------------------------------------------------- |
-| **Docs site**           | [docs.khatavani.in](https://docs.khatavani.in) · source: `apps/docs/`        |
+| **Sandbox docs**        | [sandbox.khatavani.in/dev/docs/](https://sandbox.khatavani.in/dev/docs/) (after deployment) · source: `apps/docs/` |
 | Implementation Plan     | [ProjectPlans/implementation-plan.md](./ProjectPlans/implementation-plan.md) |
 | Architecture Decisions  | [docs/adr/](./docs/adr/)                                                     |
 | API Reference (RapiDoc) | http://localhost:3000/api/docs (local)                                       |
