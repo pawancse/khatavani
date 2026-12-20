@@ -1,0 +1,10 @@
+# Docusaurus build output
+build/
+.docusaurus/
+
+# ADRs are copied here at build time from docs/adr/ — do not commit the copies
+docs/adr/
+
+# Generated API docs from swagger.json
+docs/api/*.mdx
+docs/api/sidebar.ts

@@ -13,7 +13,8 @@
       "outputs": []
     },
     "type-check": {
-      "outputs": []
+      "outputs": [],
+      "env": []
     },
     "test": {
       "dependsOn": ["build"],
@@ -31,6 +32,11 @@
     },
     "clean": {
       "cache": false
+    },
+    "docs": {
+      "dependsOn": ["^build"],
+      "outputs": ["build/**"],
+      "env": []
     }
   }
 }

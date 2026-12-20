@@ -9,6 +9,7 @@ Khatavani is an AI-orchestrated project. Kiro is the master agent — it creates
 ### 1. Every change starts with a GitHub Issue
 
 Before writing any code:
+
 1. Find the relevant issue in the [GitHub Project board](https://github.com/khatavani-app/khatavani/projects)
 2. Assign it to yourself (or confirm Kiro has assigned it)
 3. Move it to **In Progress**
@@ -25,6 +26,7 @@ spike/KHAT-{issue-number}-short-description
 ```
 
 Examples:
+
 ```
 feature/KHAT-042-billing-gst-engine
 fix/KHAT-067-paise-rounding-loose-items
@@ -42,6 +44,7 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `security`, `perf`
 Scopes: `api`, `mobile`, `desktop`, `infra`, `adr`, `ci`, `auth`, `billing`, `inventory`, `khata`, `gst`
 
 Examples:
+
 ```
 feat(api): add GST calculation endpoint [KHAT-42]
 fix(mobile): correct paise rounding on loose items [KHAT-67]
@@ -61,6 +64,7 @@ security(api): add rate limiting to public endpoints [KHAT-88]
 ### 5. CI must pass before merge
 
 All of these must be green:
+
 - ESLint (no errors)
 - TypeScript type check (no errors)
 - Unit tests (coverage ≥ 80%)
@@ -71,13 +75,13 @@ All of these must be green:
 
 ## Branch Strategy
 
-| Branch | Purpose | Protection |
-|---|---|---|
-| `main` | Production-ready. Tagged releases only. | PR required + CI pass + no direct push |
-| `develop` | Integration branch. All features merge here. | PR required + CI pass |
-| `feature/KHAT-*` | Feature development | None |
-| `fix/KHAT-*` | Bug fixes | None |
-| `release/vX.Y.Z` | Release candidate preparation | PR required |
+| Branch           | Purpose                                      | Protection                             |
+| ---------------- | -------------------------------------------- | -------------------------------------- |
+| `main`           | Production-ready. Tagged releases only.      | PR required + CI pass + no direct push |
+| `develop`        | Integration branch. All features merge here. | PR required + CI pass                  |
+| `feature/KHAT-*` | Feature development                          | None                                   |
+| `fix/KHAT-*`     | Bug fixes                                    | None                                   |
+| `release/vX.Y.Z` | Release candidate preparation                | PR required                            |
 
 ---
 
@@ -85,16 +89,16 @@ All of these must be green:
 
 > Violations block merges. Reviewer Agent enforces these automatically.
 
-| Rule | Why |
-|---|---|
-| Money in paise (integer). No floats. | GST reconciliation accuracy |
-| Weights in grams (integer). No floats. | Loose-item calculation accuracy |
-| Soft deletes only on financial records | GST 6-year archival mandate |
-| All new endpoints have OpenAPI decorators | API-first discipline |
-| No secrets in code or committed .env files | Security |
-| TenantGuard on all shop-scoped endpoints | Multi-tenant data isolation |
-| No `console.log` in production code | Use NestJS Logger |
-| Unit test coverage ≥ 80% on changed files | Quality gate |
+| Rule                                       | Why                             |
+| ------------------------------------------ | ------------------------------- |
+| Money in paise (integer). No floats.       | GST reconciliation accuracy     |
+| Weights in grams (integer). No floats.     | Loose-item calculation accuracy |
+| Soft deletes only on financial records     | GST 6-year archival mandate     |
+| All new endpoints have OpenAPI decorators  | API-first discipline            |
+| No secrets in code or committed .env files | Security                        |
+| TenantGuard on all shop-scoped endpoints   | Multi-tenant data isolation     |
+| No `console.log` in production code        | Use NestJS Logger               |
+| Unit test coverage ≥ 80% on changed files  | Quality gate                    |
 
 See [.kiro/steering/coding-standards.md](./.kiro/steering/coding-standards.md) for full standards.
 
@@ -107,14 +111,33 @@ See [.kiro/steering/coding-standards.md](./.kiro/steering/coding-standards.md) f
 npm run test
 
 # Single package
-npm run test --workspace=services/api
+npm run test -w services/api
 
 # With coverage
-npm run test -- --coverage
+npm run test:coverage
+
+# CDK infrastructure tests
+cd infra/aws && npm test
 
 # Watch mode (development only)
-npm run test -- --watch
+npm run test -w services/api -- --watch
 ```
+
+## Running the Docs Site Locally
+
+```bash
+# Install docs dependencies (first time)
+npm install
+
+# Start the docs dev server (copies ADRs, then starts Docusaurus)
+npm run dev -w @khatavani/docs
+
+# Build the static site
+npm run build -w @khatavani/docs
+```
+
+The docs site runs at http://localhost:3000 (or the next available port).  
+ADRs are automatically copied from `docs/adr/` into the site on each start.
 
 ---
 
@@ -135,8 +158,11 @@ When you make a significant architecture decision:
 **Tags:** [relevant tags]
 
 ## Context
+
 ## Decision
+
 ## Consequences
+
 ## Alternatives Considered
 ```
 

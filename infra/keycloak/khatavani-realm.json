@@ -1,0 +1,166 @@
+{
+  "realm": "khatavani",
+  "displayName": "Khatavani",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "rememberMe": false,
+  "resetPasswordAllowed": false,
+  "verifyEmail": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "failureFactor": 10,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 43200,
+  "ssoSessionMaxLifespan": 57600,
+  "offlineSessionIdleTimeout": 2592000,
+  "offlineSessionMaxLifespan": 5184000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "accessCodeLifespan": 60,
+  "accessCodeLifespanUserAction": 300,
+  "actionTokenGeneratedByAdminLifespan": 43200,
+  "actionTokenGeneratedByUserLifespan": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "shopkeeper",
+        "description": "Shop owner or staff - full POS operations within their own shop"
+      },
+      {
+        "name": "customer",
+        "description": "End customer - browse shopfronts and place pickup orders"
+      },
+      {
+        "name": "ca_auditor",
+        "description": "Chartered accountant - read-only access to GST returns and audit data"
+      },
+      {
+        "name": "support",
+        "description": "Khatavani support staff - cross-tenant diagnostic assistance"
+      },
+      {
+        "name": "marketing",
+        "description": "Marketing team - campaign metrics only, no shop data access"
+      },
+      {
+        "name": "sales",
+        "description": "Sales team - onboarding and shop setup assistance"
+      },
+      {
+        "name": "super_admin",
+        "description": "Platform administrator - implicitly holds every other realm role",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "shopkeeper",
+            "customer",
+            "ca_auditor",
+            "support",
+            "marketing",
+            "sales"
+          ]
+        }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "khatavani-api",
+      "name": "Khatavani API",
+      "description": "NestJS API gateway - confidential client using the client-credentials flow for machine-to-machine tokens",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "khatavani-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "shop_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "shop_id",
+            "claim.name": "shop_id",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "khatavani-mobile",
+      "name": "Khatavani Mobile",
+      "description": "React Native app - public client using the authorization-code flow with PKCE (S256)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "in.khatavani.mobile:/callback",
+        "in.khatavani.mobile:/logout"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "khatavani-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "shop_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "shop_id",
+            "claim.name": "shop_id",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

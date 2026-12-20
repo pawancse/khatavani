@@ -39,7 +39,7 @@ As a **[role]**, I want to **[action]** so that **[benefit]**.
 
 ### Definition of Done
 - [ ] Code implemented
-- [ ] Reviewer Agent findings addressed
+- [ ] Implementation checks and CI passing; final lite review handled in the final-stage ticket
 - [ ] Unit tests passing (coverage ≥ 80%)
 - [ ] OpenAPI documentation updated (all new endpoints decorated)
 - [ ] ADR created if an architecture decision was made

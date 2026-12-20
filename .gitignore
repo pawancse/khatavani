@@ -59,6 +59,10 @@ playwright-report/
 
 # ─── Docker ──────────────────────────────────────────────────────────────────
 *.env.docker
+# Generated at deploy time by scripts/deploy.sh — do not commit the live config
+infra/docker/nginx/conf.d/khatavani.conf
+# Production secrets file — populated from SSM Parameter Store by deploy.sh
+.env.prod
 
 # ─── Mobile (React Native) ───────────────────────────────────────────────────
 apps/mobile/android/.gradle
