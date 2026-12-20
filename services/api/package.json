@@ -17,6 +17,7 @@
     "type-check": "tsc --noEmit",
     "test": "jest",
     "test:coverage": "jest --coverage",
+    "check:api-docs": "node --test scripts/check-api-operation.test.mjs && node scripts/check-api-operation.mjs",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json"

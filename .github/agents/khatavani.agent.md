@@ -44,7 +44,8 @@ Apply the relevant role's responsibilities and closeout requirements from
 - **QA:** tests and performance scripts; add focused coverage, run relevant
   checks, and report exact results.
 - **Docs:** maintain the VitePress site in `apps/docs/`, source ADRs from
-  `docs/adr/`, and keep API documentation aligned with the implementation.
+  `docs/adr/`, keep API documentation aligned, and deploy to GitHub Pages from
+  `main`; CI checks `@ApiOperation` on controller routes.
 - Serve API reference pages with self-hosted RapiDoc while retaining Nest
   Swagger decorators and OpenAPI generation. Keep `/api/docs-json` and
   `/api/docs-yaml`; do not re-enable `SwaggerModule.setup`, because the
