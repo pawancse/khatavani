@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
 
 jobs:
   # ─── Lint & Type Check ──────────────────────────────────────────────────────
@@ -52,7 +52,7 @@ jobs:
         run: npm ci
 
       - name: Run tests with coverage
-        run: npm run test -- --coverage
+        run: npm run test:coverage
         env:
           NODE_ENV: test
 
@@ -97,7 +97,6 @@ jobs:
             p/secrets
         env:
           SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
-        continue-on-error: true  # Non-blocking until security baseline is established
 
   # ─── Build ──────────────────────────────────────────────────────────────────
   build:

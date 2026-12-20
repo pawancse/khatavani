@@ -49,7 +49,8 @@ jobs:
             --label "build-date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
             -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
-            ./services/api
+            -f services/api/Dockerfile \
+            .
 
       - name: Trivy vulnerability scan (API image)
         uses: aquasecurity/trivy-action@master
@@ -59,7 +60,6 @@ jobs:
           output: 'trivy-api.sarif'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
-        continue-on-error: true  # Report but don't block until baseline is set
 
       - name: Upload Trivy results to GitHub Security
         uses: github/codeql-action/upload-sarif@v3

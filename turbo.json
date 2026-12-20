@@ -1,6 +1,6 @@
 {
   "globalDependencies": ["**/.env.*local", "tsconfig.base.json"],
-  "pipeline": {
+  "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "build/**", ".expo/**"]
@@ -16,6 +16,11 @@
       "outputs": []
     },
     "test": {
+      "dependsOn": ["build"],
+      "outputs": ["coverage/**"],
+      "env": ["NODE_ENV", "DATABASE_URL"]
+    },
+    "test:coverage": {
       "dependsOn": ["build"],
       "outputs": ["coverage/**"],
       "env": ["NODE_ENV", "DATABASE_URL"]
