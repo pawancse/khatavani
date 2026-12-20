@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc",
     "synth": "cdk synth",
+    "synth:sandbox-edge": "cdk synth --app \"ts-node --prefer-ts-exts bin/sandbox-edge.ts\"",
     "deploy": "cdk deploy",
     "diff": "cdk diff",
     "test": "jest"

@@ -161,6 +161,40 @@ GitHub requires a manually triggered workflow to exist on the repository's
 default branch before it can be dispatched. Once it is available there and on
 `develop`, run it from `develop` and approve the environment deployment.
 
+## Synthesizing the Sandbox Edge
+
+The sandbox edge CDK app is separate from the existing dev/prod stack. To
+synthesize it without AWS access, install the locked dependencies in
+`infra/aws` and use a dummy account ID:
+
+```bash
+cd infra/aws
+npm ci
+(
+  unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE
+  unset AWS_ROLE_ARN AWS_WEB_IDENTITY_TOKEN_FILE AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI
+  unset AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
+  export AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true
+  export AWS_REGION=us-east-2 AWS_DEFAULT_REGION=us-east-2
+  export CDK_DEFAULT_ACCOUNT=123456789012 CDK_DEFAULT_REGION=us-east-2
+  npm run synth:sandbox-edge -- --quiet
+)
+```
+
+The template routes the existing GitHub Pages site and the sandbox API, auth,
+and sync paths through one persistent CloudFront distribution. It forwards the
+viewer host, but not viewer credentials or query strings, to Pages and disables
+caching for application paths. The shared distribution and its Pages request
+policy are retained on stack deletion.
+Grafana is not exposed by this edge template.
+
+The stack requires an existing sandbox-hostname ACM certificate in `us-east-1`.
+It does not create the certificate, DNS records, application origin, deployment
+pipeline, or per-build smoke tests. Origin TLS, DNS cutover and rollback,
+least-privilege permissions, and the synthesis/bootstrap strategy must be
+validated and separately approved before any deployment. Do not bootstrap or
+deploy this stack as part of the offline check.
+
 ---
 
 ## Architecture Decisions
