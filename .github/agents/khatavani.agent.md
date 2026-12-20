@@ -79,6 +79,9 @@ not actually performed.
   commands with their actual outcomes.
 - CI and the Docker publication workflow run `npm run test:coverage`; keep
   API and GST utility coverage tests discoverable through those workspace tasks.
+- The EC2 deployment uses one shared Compose project: switching stages replaces
+  the active runtime, while stage-specific data volumes are retained. Apply
+  database migrations before switching and assess their data-loss risk.
 
 ## Decisions and escalation
 

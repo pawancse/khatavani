@@ -156,7 +156,7 @@ describe('KeycloakAuthGuard', () => {
     });
 
     it('should reject a token signed with a non-RS256 algorithm', async () => {
-      const token = jwt.sign({ sub: 'user-1' }, 'shared-secret', {
+      const token = jwt.sign({ sub: 'user-1' }, crypto.randomBytes(32), {
         algorithm: 'HS256',
         issuer: ISSUER,
       });
