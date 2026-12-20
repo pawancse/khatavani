@@ -6,10 +6,9 @@ version: '3.9'
 #
 # Services started:
 #   - PostgreSQL (port 5432)
-#   - DynamoDB Local via LocalStack (port 8000)
+#   - LocalStack (port 4566: DynamoDB, S3, SES, and SSM)
 #   - Keycloak (port 8080)
-#   - PowerSync (port 8090)
-#   - Adminer — DB GUI (port 8888)
+#   - Adminer (port 8888)
 # ─────────────────────────────────────────────────────────────────────────────
 
 services:
@@ -39,8 +38,8 @@ services:
     restart: unless-stopped
     environment:
       SERVICES: dynamodb,s3,ses,ssm
-      DEFAULT_REGION: ap-south-1
-      AWS_DEFAULT_REGION: ap-south-1
+      DEFAULT_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_DEFAULT_REGION: ${AWS_REGION:-ap-south-1}
       LOCALSTACK_AUTH_TOKEN: ''  # Not needed for free tier services
     ports:
       - '4566:4566'
@@ -68,7 +67,10 @@ services:
     volumes:
       - ../../infra/keycloak:/opt/keycloak/data/import
     healthcheck:
-      test: ['CMD-SHELL', 'curl -f http://localhost:8080/health/ready || exit 1']
+      # The Keycloak image ships without curl/wget; probe the realm endpoint
+      # over raw TCP instead. 200 means the server is up AND the realm import
+      # finished, which is exactly what dependents need to wait for.
+      test: ['CMD-SHELL', '{ printf "GET /realms/khatavani HTTP/1.0\r\nHost: localhost\r\n\r\n" >&0; grep -q " 200 "; } 0<>/dev/tcp/localhost/8080']
       interval: 30s
       timeout: 10s
       retries: 10
@@ -85,6 +87,35 @@ services:
       postgres:
         condition: service_healthy
 
+  # ─── PowerSync (Offline Sync) ─────────────────────────────────────────────────
+  powersync:
+    image: journeyapps/powersync-service:latest
+    container_name: khatavani-powersync
+    restart: unless-stopped
+    ports:
+      - '8090:8080'
+    environment:
+      POWERSYNC_URL: http://localhost:8090
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  # ─── Grafana OSS ──────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana-oss:10.4.0
+    container_name: khatavani-grafana
+    restart: unless-stopped
+    ports:
+      - '3001:3000'
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: grafana_dev_password
+      GF_INSTALL_PLUGINS: grafana-clock-panel
+    volumes:
+      - grafana_data:/var/lib/grafana
+
 volumes:
   postgres_data:
   localstack_data:
+  grafana_data:

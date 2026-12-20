@@ -10,6 +10,7 @@
 Khatavani turns any Android/iOS phone into a full POS terminal — no hardware required. Built for Indian shopkeepers with offline-first operation, GST compliance, UPI payments, and WhatsApp receipts.
 
 **Shop segments supported:**
+
 - 🛒 Kirana & Mini-Mart
 - 💊 Pharmacy / Chemist
 - 🍽️ Restaurant / Café / Bakery
@@ -17,17 +18,17 @@ Khatavani turns any Android/iOS phone into a full POS terminal — no hardware r
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Mobile | React Native (Android + iOS) |
-| Desktop | Angular |
-| API | NestJS (Node.js) |
-| Database | PostgreSQL (AWS RDS) + DynamoDB |
+| Layer        | Technology                             |
+| ------------ | -------------------------------------- |
+| Mobile       | React Native (Android + iOS)           |
+| Desktop      | Angular                                |
+| API          | NestJS (Node.js)                       |
+| Database     | PostgreSQL (AWS RDS) + DynamoDB        |
 | Offline Sync | WatermelonDB + PowerSync (self-hosted) |
-| Auth | Keycloak (self-hosted) |
-| Infra | AWS (free tier → scale) |
-| CI/CD | GitHub Actions |
-| Containers | Docker Compose |
+| Auth         | Keycloak (self-hosted)                 |
+| Infra        | AWS (free tier → scale)                |
+| CI/CD        | GitHub Actions                         |
+| Containers   | Docker Compose                         |
 
 ## Monorepo Structure
 
@@ -91,39 +92,41 @@ npm run format       # Format all files with Prettier
 
 ## Documentation
 
-| Document | Location |
-|---|---|
-| Implementation Plan | [ProjectPlans/implementation-plan.md](./ProjectPlans/implementation-plan.md) |
-| Architecture Decisions | [docs/adr/](./docs/adr/) |
-| Coding Standards | [.kiro/steering/coding-standards.md](./.kiro/steering/coding-standards.md) |
-| Agent Roles | [.kiro/steering/agent-roles.md](./.kiro/steering/agent-roles.md) |
-| Ticket Workflow | [.kiro/steering/ticket-workflow.md](./.kiro/steering/ticket-workflow.md) |
-| Contributing Guide | [CONTRIBUTING.md](./CONTRIBUTING.md) |
+| Document                | Location                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| **Docs site**           | [docs.khatavani.in](https://docs.khatavani.in) · source: `apps/docs/`        |
+| Implementation Plan     | [ProjectPlans/implementation-plan.md](./ProjectPlans/implementation-plan.md) |
+| Architecture Decisions  | [docs/adr/](./docs/adr/)                                                     |
+| API Reference (Swagger) | http://localhost:3000/api/docs (local)                                       |
+| Coding Standards        | [.kiro/steering/coding-standards.md](./.kiro/steering/coding-standards.md)   |
+| Agent Roles             | [.kiro/steering/agent-roles.md](./.kiro/steering/agent-roles.md)             |
+| Ticket Workflow         | [.kiro/steering/ticket-workflow.md](./.kiro/steering/ticket-workflow.md)     |
+| Contributing Guide      | [CONTRIBUTING.md](./CONTRIBUTING.md)                                         |
 
 ## Development Phases
 
-| Phase | Description | Status |
-|---|---|---|
-| **Phase 0** | Foundation & Tooling Setup | 🔄 In Progress |
-| **Phase 1** | Core API & Data Foundation | ⏳ Pending |
-| **Phase 2** | Mobile App (React Native) | ⏳ Pending |
-| **Phase 3** | Desktop App (Angular) & CA Portal | ⏳ Pending |
-| **Phase 4** | Local Commerce Portal | ⏳ Pending |
-| **Phase 5** | Monitoring & Security Hardening | ⏳ Pending |
-| **Phase 6** | Beta Launch | ⏳ Pending |
+| Phase       | Description                       | Status         |
+| ----------- | --------------------------------- | -------------- |
+| **Phase 0** | Foundation & Tooling Setup        | ✅ Complete    |
+| **Phase 1** | Core API & Data Foundation        | 🔄 In Progress |
+| **Phase 2** | Mobile App (React Native)         | ⏳ Pending     |
+| **Phase 3** | Desktop App (Angular) & CA Portal | ⏳ Pending     |
+| **Phase 4** | Local Commerce Portal             | ⏳ Pending     |
+| **Phase 5** | Monitoring & Security Hardening   | ⏳ Pending     |
+| **Phase 6** | Beta Launch                       | ⏳ Pending     |
 
 ## AWS Infrastructure
 
 All infrastructure runs on AWS free tier during development:
 
-| Service | Purpose | Free Tier |
-|---|---|---|
-| EC2 t2.micro | App server (Docker Compose) | 750 hrs/month |
-| RDS PostgreSQL t3.micro | Primary database | 750 hrs + 20GB |
-| DynamoDB | Append-only ledger events | 25GB + 25 WCU/RCU |
-| S3 | PDF receipts, backups, assets | 5GB |
-| CloudWatch | Logs and monitoring | 5GB logs |
-| SES | Email notifications | 62K emails/month |
+| Service                 | Purpose                       | Free Tier         |
+| ----------------------- | ----------------------------- | ----------------- |
+| EC2 t2.micro            | App server (Docker Compose)   | 750 hrs/month     |
+| RDS PostgreSQL t3.micro | Primary database              | 750 hrs + 20GB    |
+| DynamoDB                | Append-only ledger events     | 25GB + 25 WCU/RCU |
+| S3                      | PDF receipts, backups, assets | 5GB               |
+| CloudWatch              | Logs and monitoring           | 5GB logs          |
+| SES                     | Email notifications           | 62K emails/month  |
 
 ## Contributing
 

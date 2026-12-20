@@ -1,0 +1,285 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ShopRole {
+  SHOPKEEPER  @map("shopkeeper")
+  CUSTOMER    @map("customer")
+  CA_AUDITOR  @map("ca_auditor")
+  SUPPORT     @map("support")
+  MARKETING   @map("marketing")
+  SALES       @map("sales")
+  SUPER_ADMIN @map("super_admin")
+
+  @@map("shop_role")
+}
+
+enum ProductTrackingMode {
+  UNITS
+  GRAMS
+
+  @@map("product_tracking_mode")
+}
+
+enum BillStatus {
+  DRAFT
+  FINALIZED
+  VOIDED
+
+  @@map("bill_status")
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  BANK_TRANSFER
+  OTHER
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+enum KhataEntryType {
+  CREDIT_SALE
+  PAYMENT
+  ADJUSTMENT
+
+  @@map("khata_entry_type")
+}
+
+enum KhataDirection {
+  DEBIT
+  CREDIT
+
+  @@map("khata_direction")
+}
+
+model Shop {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(200)
+  slug      String    @unique @db.VarChar(100)
+  gstin     String?   @unique @db.VarChar(15)
+  phone     String?   @db.VarChar(20)
+  stateCode String?   @map("state_code") @db.Char(2)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  memberships ShopUser[]
+  products    Product[]
+  bills       Bill[]
+  payments    Payment[]
+  khataLedger KhataLedger[]
+  auditLogs   AuditLog[]
+
+  @@map("shops")
+}
+
+model User {
+  id          String    @id @default(uuid()) @db.Uuid
+  keycloakSub String    @unique @map("keycloak_sub") @db.VarChar(255)
+  email       String?   @unique @db.VarChar(320)
+  phone       String?   @db.VarChar(20)
+  fullName    String?   @map("full_name") @db.VarChar(200)
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  memberships         ShopUser[]
+  bills               Bill[]        @relation("BillCreatedBy")
+  khataCustomers      KhataLedger[] @relation("KhataCustomer")
+  khataEntriesCreated KhataLedger[] @relation("KhataCreatedBy")
+  auditLogs           AuditLog[]    @relation("AuditActor")
+
+  @@map("users")
+}
+
+model ShopUser {
+  shopId    String   @map("shop_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      ShopRole
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([shopId, userId])
+  @@index([userId])
+  @@map("shop_users")
+}
+
+model Product {
+  id                 String              @id @default(uuid()) @db.Uuid
+  shopId             String              @map("shop_id") @db.Uuid
+  name               String              @db.VarChar(200)
+  sku                String?             @db.VarChar(100)
+  barcode            String?             @db.VarChar(100)
+  hsnCode            String?             @map("hsn_code") @db.VarChar(8)
+  trackingMode       ProductTrackingMode @default(UNITS) @map("tracking_mode")
+  unitPricePaise     BigInt              @map("unit_price_paise")
+  purchasePricePaise BigInt?             @map("purchase_price_paise")
+  gstRateBps         Int                 @default(0) @map("gst_rate_bps")
+  isActive           Boolean             @default(true) @map("is_active")
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?           @map("deleted_at") @db.Timestamptz(6)
+
+  shop             Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  inventoryBalance InventoryBalance?
+  billItems        BillItem[]
+
+  @@unique([shopId, sku])
+  @@index([shopId, barcode])
+  @@index([shopId, isActive])
+  @@map("products")
+}
+
+model InventoryBalance {
+  productId     String   @id @map("product_id") @db.Uuid
+  quantityUnits Int      @default(0) @map("quantity_units")
+  quantityGrams BigInt   @default(0) @map("quantity_grams")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("inventory_balances")
+}
+
+model Bill {
+  id            String     @id @default(uuid()) @db.Uuid
+  shopId        String     @map("shop_id") @db.Uuid
+  invoiceNumber String?    @map("invoice_number") @db.VarChar(40)
+  status        BillStatus @default(DRAFT)
+  customerName  String?    @map("customer_name") @db.VarChar(200)
+  customerPhone String?    @map("customer_phone") @db.VarChar(20)
+  subtotalPaise BigInt     @default(0) @map("subtotal_paise")
+  discountPaise BigInt     @default(0) @map("discount_paise")
+  taxablePaise  BigInt     @default(0) @map("taxable_paise")
+  cgstPaise     BigInt     @default(0) @map("cgst_paise")
+  sgstPaise     BigInt     @default(0) @map("sgst_paise")
+  igstPaise     BigInt     @default(0) @map("igst_paise")
+  totalPaise    BigInt     @default(0) @map("total_paise")
+  createdById   String?    @map("created_by_id") @db.Uuid
+  finalizedAt   DateTime?  @map("finalized_at") @db.Timestamptz(6)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  shop      Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  createdBy User?         @relation("BillCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  items     BillItem[]
+  payments  Payment[]
+  khata     KhataLedger[]
+
+  @@unique([shopId, invoiceNumber])
+  @@index([shopId, createdAt])
+  @@index([shopId, status])
+  @@map("bills")
+}
+
+model BillItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  billId         String   @map("bill_id") @db.Uuid
+  productId      String?  @map("product_id") @db.Uuid
+  productName    String   @map("product_name") @db.VarChar(200)
+  hsnCode        String?  @map("hsn_code") @db.VarChar(8)
+  quantityUnits  Int?     @map("quantity_units")
+  quantityGrams  BigInt?  @map("quantity_grams")
+  unitPricePaise BigInt   @map("unit_price_paise")
+  discountPaise  BigInt   @default(0) @map("discount_paise")
+  taxablePaise   BigInt   @map("taxable_paise")
+  gstRateBps     Int      @map("gst_rate_bps")
+  cgstPaise      BigInt   @default(0) @map("cgst_paise")
+  sgstPaise      BigInt   @default(0) @map("sgst_paise")
+  igstPaise      BigInt   @default(0) @map("igst_paise")
+  totalPaise     BigInt   @map("total_paise")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  bill    Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([billId])
+  @@index([productId])
+  @@map("bill_items")
+}
+
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  shopId      String        @map("shop_id") @db.Uuid
+  billId      String        @map("bill_id") @db.Uuid
+  amountPaise BigInt        @map("amount_paise")
+  method      PaymentMethod
+  status      PaymentStatus @default(PENDING)
+  reference   String?       @db.VarChar(200)
+  paidAt      DateTime?     @map("paid_at") @db.Timestamptz(6)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  bill Bill @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
+  @@index([billId])
+  @@map("payments")
+}
+
+model KhataLedger {
+  id                String         @id @default(uuid()) @db.Uuid
+  shopId            String         @map("shop_id") @db.Uuid
+  customerUserId    String?        @map("customer_user_id") @db.Uuid
+  customerName      String         @map("customer_name") @db.VarChar(200)
+  customerPhone     String?        @map("customer_phone") @db.VarChar(20)
+  billId            String?        @map("bill_id") @db.Uuid
+  entryType         KhataEntryType @map("entry_type")
+  direction         KhataDirection
+  amountPaise       BigInt         @map("amount_paise")
+  balanceAfterPaise BigInt?        @map("balance_after_paise")
+  note              String?        @db.VarChar(500)
+  createdById       String?        @map("created_by_id") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  shop      Shop  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customer  User? @relation("KhataCustomer", fields: [customerUserId], references: [id], onDelete: SetNull)
+  bill      Bill? @relation(fields: [billId], references: [id], onDelete: SetNull)
+  createdBy User? @relation("KhataCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([shopId, customerPhone, createdAt])
+  @@index([billId])
+  @@map("khata_ledger")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  shopId     String?  @map("shop_id") @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  entityType String   @map("entity_type") @db.VarChar(100)
+  entityId   String   @map("entity_id") @db.VarChar(100)
+  action     String   @db.VarChar(100)
+  before     Json?    @db.JsonB
+  after      Json?    @db.JsonB
+  metadata   Json?    @db.JsonB
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  shop  Shop? @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_log")
+}
