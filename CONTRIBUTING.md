@@ -139,6 +139,11 @@ npm run build -w @khatavani/docs
 The docs site runs at http://localhost:5173 (or the next available port).
 ADRs are automatically copied from `docs/adr/` into the site on each start.
 
+The GitHub Pages workflow builds the sandbox site with the `/dev/` base path
+and publishes it at `https://sandbox.khatavani.in/dev/docs/`. It runs on pushes
+to `develop`; the `github-pages` environment must allow deployments from
+`develop`. The URL becomes available after a successful deployment.
+
 ## Verifying Sandbox AWS Access
 
 The manually triggered **Verify Sandbox AWS Read Access** workflow checks only

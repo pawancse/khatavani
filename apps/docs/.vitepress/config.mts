@@ -4,7 +4,7 @@ import { defineConfig } from 'vitepress';
 export default defineConfig({
   title: 'Khatavani',
   description: 'Zero-hardware, GST-ready POS for Indian shopkeepers',
-  base: env.GITHUB_ACTIONS === 'true' ? '/khatavani/' : '/',
+  base: env.DOCS_BASE_PATH ?? '/',
   cleanUrls: true,
   outDir: 'build',
   themeConfig: {
