@@ -13,8 +13,22 @@ if (region && region !== 'us-east-2') {
   throw new Error('The sandbox edge stack must be synthesized in us-east-2.');
 }
 
-const app = new cdk.App();
-new SandboxEdgeStack(app, 'KhatavaniSandboxEdge', {
+const legacySynthesizer = new cdk.LegacyStackSynthesizer();
+// The adapter avoids CDK's optional-getter types conflicting with exactOptionalPropertyTypes.
+const synthesizer: cdk.IStackSynthesizer = {
+  bind: (stack) => legacySynthesizer.bind(stack),
+  addFileAsset: () => {
+    throw new Error('The sandbox edge stack does not support CDK file assets.');
+  },
+  addDockerImageAsset: () => {
+    throw new Error('The sandbox edge stack does not support CDK Docker image assets.');
+  },
+  synthesize: (session) => legacySynthesizer.synthesize(session),
+};
+
+export const app = new cdk.App();
+export const stack = new SandboxEdgeStack(app, 'KhatavaniSandboxEdge', {
   env: { account, region: 'us-east-2' },
   description: 'Persistent shared sandbox edge; sandbox teardown must not remove it.',
+  synthesizer,
 });

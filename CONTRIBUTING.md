@@ -190,10 +190,14 @@ Grafana is not exposed by this edge template.
 
 The stack requires an existing sandbox-hostname ACM certificate in `us-east-1`.
 It does not create the certificate, DNS records, application origin, deployment
-pipeline, or per-build smoke tests. Origin TLS, DNS cutover and rollback,
-least-privilege permissions, and the synthesis/bootstrap strategy must be
-validated and separately approved before any deployment. Do not bootstrap or
-deploy this stack as part of the offline check.
+pipeline, or per-build smoke tests. It uses asset-free legacy synthesis without
+the default CDK bootstrap roles; adding file or image assets fails until an asset
+strategy is designed. Tests also require the template to fit CloudFormation's
+51,200-byte inline limit. Synthesis does not specify a CloudFormation execution
+role; deployment could use the caller's credentials or a previously associated
+stack role. Origin TLS, DNS cutover and rollback, and least-privilege deployment
+permissions must be validated and separately approved before any deployment.
+Do not bootstrap or deploy this stack as part of the offline check.
 
 ---
 
