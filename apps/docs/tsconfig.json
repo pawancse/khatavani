@@ -1,10 +1,12 @@
 {
-  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
-    "jsx": "react-jsx",
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
     "noEmit": true,
-    "outDir": "build"
+    "types": ["vitepress/client"]
   },
-  "include": ["src", "docusaurus.config.ts", "sidebars.ts"]
+  "include": [".vitepress/**/*.mts"]
 }

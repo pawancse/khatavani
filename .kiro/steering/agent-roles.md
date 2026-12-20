@@ -178,7 +178,7 @@ describe('ModuleName', () => {
 **Responsibilities:**
 
 - Keeps `docs/adr/` updated when architecture decisions are made
-- Keeps Docusaurus site (`apps/docs/`) in sync with implementation
+- Keeps the VitePress site (`apps/docs/`) in sync with implementation
 - Verifies all NestJS controllers have complete OpenAPI documentation
 - Updates `README.md` and `CONTRIBUTING.md` when processes change
 - Creates GitHub Wiki pages for operational runbooks (deployment, rollback, DB backup)

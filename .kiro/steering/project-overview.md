@@ -23,7 +23,7 @@ khatavani/                        ← Turborepo monorepo root
 ├── apps/
 │   ├── mobile/                   ← React Native (Android + iOS)
 │   ├── desktop/                  ← Angular (CA portal, support, marketing)
-│   └── docs/                     ← Docusaurus documentation site
+│   └── docs/                     ← VitePress documentation site
 ├── services/
 │   ├── api/                      ← NestJS API Gateway (primary backend)
 │   ├── sync/                     ← PowerSync server configuration

@@ -37,7 +37,7 @@ khatavani/
 ├── apps/
 │   ├── mobile/          # React Native (Android + iOS)
 │   ├── desktop/         # Angular portal (CA, support, marketing)
-│   └── docs/            # Docusaurus documentation site
+│   └── docs/            # VitePress documentation site
 ├── services/
 │   ├── api/             # NestJS API Gateway
 │   ├── sync/            # PowerSync server config

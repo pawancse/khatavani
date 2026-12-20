@@ -59,6 +59,7 @@
     "effect@3": "3.22.6",
     "deepmerge-ts@7": "8.0.2",
     "serialize-javascript@6": "7.1.5",
+    "vite": "6.4.6",
     "@nestjs/swagger": {
       "swagger-ui-dist": "$swagger-ui-dist"
     }

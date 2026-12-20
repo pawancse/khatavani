@@ -51,7 +51,7 @@ khatavani/
 ├── apps/
 │   ├── mobile/          # React Native (Android + iOS)
 │   ├── desktop/         # Angular PWA
-│   └── docs/            # Docusaurus documentation site
+│   └── docs/            # VitePress documentation site
 ├── services/
 │   ├── api/             # NestJS API Gateway
 │   ├── sync/            # PowerSync configuration
@@ -95,7 +95,7 @@ You (Decision Maker)
         ├── DevOps Agent       → GitHub Actions, Docker, AWS CDK
         ├── Reviewer Agent     → Reviews code, proposes best alternatives inline
         ├── QA Agent           → Unit, integration, E2E, k6 load tests
-        └── Docs Agent         → OpenAPI, ADRs, Docusaurus, GitHub Wiki
+        └── Docs Agent         → OpenAPI, ADRs, VitePress, GitHub Wiki
 ```
 
 **Key principle:** Reviewer Agent challenges every implementation and proposes the best available alternative inline. It never blocks waiting for user input unless the issue is a security or data-loss risk.
@@ -151,7 +151,7 @@ Epic → Feature Stories (OpenAPI spec) → Implementation Issues → Test Issue
 
 - Swagger/OpenAPI via NestJS decorators
 - ADRs in `docs/adr/`
-- Docusaurus site → GitHub Pages
+- VitePress site → GitHub Pages
 
 ---
 

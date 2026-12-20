@@ -82,7 +82,7 @@ Everything needed to write the first line of product code is in place: monorepo 
 - [ ] #4 — AWS Infrastructure Bootstrap (CDK)
 - [ ] #5 — Docker Compose Stack on EC2
 - [ ] #6 — Keycloak RBAC Configuration
-- [ ] #7 — Documentation-as-Code (Docusaurus + OpenAPI)
+- [ ] #7 — Documentation-as-Code (VitePress + OpenAPI)
 
 ### Acceptance Criteria
 - [ ] Monorepo builds cleanly with \`npm run build\`
@@ -90,7 +90,7 @@ Everything needed to write the first line of product code is in place: monorepo 
 - [ ] AWS free-tier resources provisioned via CDK
 - [ ] Docker Compose stack runs on EC2 t2.micro
 - [ ] All 7 Keycloak roles configured and realm exported to repo
-- [ ] Docusaurus site published to GitHub Pages
+- [ ] VitePress site published to GitHub Pages
 
 ### Phase
 Phase 0
@@ -228,28 +228,28 @@ As a developer, I want all user roles configured in Keycloak and exported as a r
 
 gh issue create \
   --repo "$REPO" \
-  --title "📖 [KHAT-007] Documentation-as-Code (Docusaurus + OpenAPI)" \
+  --title "📖 [KHAT-007] Documentation-as-Code (VitePress + OpenAPI)" \
   --label "story,phase-0,docs" \
   --milestone "Phase 0: Foundation & Tooling" \
   --body "## Story: Documentation-as-Code Setup
 
 **Parent Epic:** #1
-**Branch:** \`feature/KHAT-007-docusaurus-openapi\`
+**Branch:** \`feature/KHAT-007-vitepress-openapi\`
 
 ### User Story
 As a developer, I want API documentation and architecture docs auto-published so that the docs are always in sync with the code.
 
 ### Acceptance Criteria
-- [ ] Docusaurus site scaffolded in \`apps/docs/\`
+- [ ] VitePress site scaffolded in \`apps/docs/\` with no legacy framework dependencies
 - [ ] GitHub Actions publishes docs to GitHub Pages on merge to main
-- [ ] NestJS Swagger UI available at \`/api/docs\` in development
-- [ ] OpenAPI JSON exported from NestJS and embedded in Docusaurus
+- [ ] NestJS API reference (RapiDoc) available at \`/api/docs\` in development
+- [ ] OpenAPI JSON exported from NestJS and linked from the VitePress site
 - [ ] ADR index page lists all ADRs in \`docs/adr/\`
 - [ ] CI enforces: new NestJS endpoints must have \`@ApiOperation\` decorator
 
 ### Test Requirements
 - [ ] CI step fails when a controller method lacks \`@ApiOperation\`
-- [ ] Docusaurus build succeeds with no broken links" 2>/dev/null || true
+- [ ] VitePress build succeeds with no broken links" 2>/dev/null || true
 
 echo "✅ Phase 0 story issues created"
 echo ""

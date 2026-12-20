@@ -131,4 +131,4 @@ Kiro never asks the same question twice. Once a decision is made, it is recorded
 | KHAT-004 | 📖 AWS Infrastructure Bootstrap (CDK) | DevOps | Pending |
 | KHAT-005 | 📖 Docker Compose Stack on EC2 | DevOps | Pending |
 | KHAT-006 | 📖 Keycloak RBAC Configuration | DevOps + Backend | Pending |
-| KHAT-007 | 📖 Documentation-as-Code (Docusaurus + OpenAPI) | Docs | Pending |
+| KHAT-007 | 📖 Documentation-as-Code (VitePress + OpenAPI) | Docs | In Progress |

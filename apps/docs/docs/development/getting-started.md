@@ -29,12 +29,12 @@ Services once running:
 
 | Service    | URL                   | Purpose                                       |
 | ---------- | --------------------- | --------------------------------------------- |
-| Keycloak   | http://localhost:8080 | Auth — admin/admin_dev_password               |
+| Keycloak   | `http://localhost:8080` | Auth — admin/admin_dev_password               |
 | PostgreSQL | localhost:5432        | Primary DB — khatavani/khatavani_dev_password |
-| LocalStack | http://localhost:4566 | DynamoDB, S3, SSM emulation                   |
-| PowerSync  | http://localhost:8090 | Offline sync                                  |
-| Grafana    | http://localhost:3001 | Metrics — admin/grafana_dev_password          |
-| Adminer    | http://localhost:8888 | DB GUI                                        |
+| LocalStack | `http://localhost:4566` | DynamoDB, S3, SSM emulation                   |
+| PowerSync  | `http://localhost:8090` | Offline sync                                  |
+| Grafana    | `http://localhost:3001` | Metrics — admin/grafana_dev_password          |
+| Adminer    | `http://localhost:8888` | DB GUI                                        |
 
 ## Configure the API
 
@@ -53,8 +53,8 @@ npm run dev --workspace=services/api
 npm run dev
 ```
 
-The API starts at http://localhost:3000.  
-Swagger UI is at http://localhost:3000/api/docs.
+The API starts at `http://localhost:3000`.
+RapiDoc is at `http://localhost:3000/api/docs`.
 
 ## Run tests
 
@@ -80,7 +80,7 @@ npm run type-check
 
 The dev Docker Compose automatically imports the realm on first start via `--import-realm`. If you need to re-import manually:
 
-1. Open Keycloak at http://localhost:8080
+1. Open Keycloak at `http://localhost:8080`
 2. Sign in as `admin` / `admin_dev_password`
 3. Create realm → Import → select `infra/keycloak/khatavani-realm.json`
 

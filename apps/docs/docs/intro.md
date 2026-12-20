@@ -44,6 +44,6 @@ These rules are enforced by ESLint, the Reviewer Agent, and CI on every PR:
 
 ## Next steps
 
-- [Getting Started](./development/getting-started) — set up your local dev environment
-- [Architecture Decisions](./adr) — understand why key decisions were made
-- [API Reference](./api) — API overview and Swagger UI
+- [Getting Started](./development/getting-started.md) — set up your local dev environment
+- [Architecture Decisions](./adr/index.md) — understand why key decisions were made
+- [API Reference](./api/index.md) — API overview and interactive RapiDoc reference
