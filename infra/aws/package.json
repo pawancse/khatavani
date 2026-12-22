@@ -8,7 +8,10 @@
     "synth:sandbox-edge": "cdk synth --app \"ts-node --prefer-ts-exts bin/sandbox-edge.ts\"",
     "deploy": "cdk deploy",
     "diff": "cdk diff",
-    "test": "jest"
+    "test": "jest",
+    "aws:cost": "ts-node bin/sandbox.ts cost",
+    "aws:up": "ts-node bin/sandbox.ts up",
+    "aws:down": "ts-node bin/sandbox.ts down"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.140.0",

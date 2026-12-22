@@ -126,6 +126,16 @@ khatavani/                        ← Turborepo monorepo root
 
 ## Current Phase
 
+Standalone `aws:cost`, `aws:up`, and `aws:down` commands operate only the
+separate synthetic sandbox in Ohio. Provisioning and teardown require distinct
+private scope-bound approvals and operator confirmation; deployment workflows
+must consume dynamic outputs without invoking lifecycle commands. Protect the
+owner-managed instance, shared edge/DNS, GitHub Pages, bootstrap resources,
+real-user data everywhere, and all dev-and-later data. Recreated databases need
+repeatable migrations and synthetic configuration during application deployment.
+Infrastructure startup and teardown have owner-operated evidence; application
+deployment and workload-capacity verification remain pending.
+
 **Phase 0 — Foundation & Tooling Setup** (In Progress)
 
 See `ProjectPlans/implementation-plan.md` for the full phased plan.

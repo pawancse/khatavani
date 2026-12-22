@@ -48,7 +48,13 @@ function calculateGst(taxableValuePaise: number, taxRateBps: number): number {
 - All weight columns: `Int` — never `Float`
 - Every table has: `id`, `created_at`, `updated_at`, `deleted_at` (nullable — soft delete)
 - Never `DELETE` a finalized financial record. Set `deleted_at = NOW()` only.
-- Ledger events (DynamoDB): append-only. No updates, no deletes, ever.
+- Ledger events (DynamoDB) remain append-only in every environment; application
+  workflows must never update or delete them.
+- Infrastructure teardown protects real-user data everywhere and all dev, QA,
+  staging, and production data. Only separately approved removal of isolated,
+  disposable sandbox infrastructure verified to contain exclusively synthetic
+  data may discard its data. Never infer ownership or data classification from
+  names or tags; stop and escalate if either is uncertain.
 - Bill numbers format: `{SHOP_PREFIX}/{FINANCIAL_YEAR}/{SEQUENCE}` e.g. `KH001/2024-25/000042`
 
 ```prisma

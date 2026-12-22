@@ -25,6 +25,7 @@ secrets/
 # ─── AWS ─────────────────────────────────────────────────────────────────────
 .aws-sam/
 cdk.out/
+.sandbox/
 *.tfstate
 *.tfstate.backup
 .terraform/

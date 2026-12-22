@@ -1,6 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as rds from 'aws-cdk-lib/aws-rds';
+import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 
 export interface DatabaseProps {
@@ -29,6 +30,7 @@ export class Database extends Construct {
     super(scope, id);
 
     const isProduction = props.stageName === 'prod';
+    const isSandbox = props.stageName === 'sandbox';
 
     // ── Security Group ────────────────────────────────────────────────────────
     this.securityGroup = new ec2.SecurityGroup(this, 'Sg', {
@@ -85,6 +87,7 @@ export class Database extends Construct {
 
       // Automated backups: 7-day window (free for single-AZ within 20 GB)
       backupRetention: cdk.Duration.days(isProduction ? 14 : 7),
+      ...(isSandbox ? { deleteAutomatedBackups: true } : {}),
       preferredBackupWindow: '02:00-03:00', // UTC — 07:30–08:30 IST
       preferredMaintenanceWindow: 'sun:03:00-sun:04:00',
 
@@ -102,8 +105,19 @@ export class Database extends Construct {
       // Emit enhanced monitoring metrics to CloudWatch
       enablePerformanceInsights: false, // Requires t3.medium or larger for free tier
       cloudwatchLogsExports: ['postgresql', 'upgrade'],
-      cloudwatchLogsRetention: 30,
+      ...(isSandbox ? {} : { cloudwatchLogsRetention: 30 }),
     });
+
+    if (isSandbox) {
+      for (const stream of ['postgresql', 'upgrade']) {
+        const group = new logs.LogGroup(this, `${stream}Logs`, {
+          logGroupName: `/aws/rds/instance/khatavani-postgres-sandbox/${stream}`,
+          retention: logs.RetentionDays.ONE_MONTH,
+          removalPolicy: cdk.RemovalPolicy.DESTROY,
+        });
+        this.instance.node.addDependency(group);
+      }
+    }
 
     // ── Outputs ───────────────────────────────────────────────────────────────
 
@@ -112,7 +126,7 @@ export class Database extends Construct {
       exportName: `KhatavaniRdsPasswordSsmPath-${props.stageName}`,
       value: `/khatavani/${props.stageName}/rds/password`,
       description:
-        'SSM SecureString path holding the RDS password (free — no Secrets Manager cost)',
+        'SSM SecureString path holding the RDS password (free - no Secrets Manager cost)',
     });
 
     new cdk.CfnOutput(this, 'RdsEndpoint', {

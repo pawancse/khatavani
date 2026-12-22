@@ -132,3 +132,6 @@ Kiro never asks the same question twice. Once a decision is made, it is recorded
 | KHAT-005 | 📖 Docker Compose Stack on EC2 | DevOps | Pending |
 | KHAT-006 | 📖 Keycloak RBAC Configuration | DevOps + Backend | Pending |
 | KHAT-007 | 📖 Documentation-as-Code (VitePress + OpenAPI) | Docs | In Progress |
+| KHAT-041 | Standalone AWS Resource Provisioning Script | DevOps | In Progress |
+| KHAT-042 | Standalone AWS Resource Teardown Script | DevOps | In Progress |
+| KHAT-043 | Sandbox Cost Estimator & Approval Report | DevOps | In Progress |

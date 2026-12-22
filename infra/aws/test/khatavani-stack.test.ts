@@ -2,6 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 
 import { KhatavaniStack } from '../lib/khatavani-stack';
+import { offlineTemplate, record } from '../lib/sandbox-cost';
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
 
@@ -58,6 +59,49 @@ describe('KhatavaniStack', () => {
 
   beforeAll(() => {
     template = buildTemplate('dev');
+  });
+
+  describe('isolated disposable sandbox', () => {
+    it('emits ASCII template text so transport cannot replace approved fingerprint characters', () => {
+      expect(JSON.stringify(offlineTemplate())).toMatch(/^[ -~]+$/);
+    });
+
+    it('uses approved compute and storage without changing existing stages', () => {
+      const sandbox = Template.fromJSON(offlineTemplate());
+      sandbox.hasResourceProperties('AWS::EC2::Instance', {
+        InstanceType: 't3.small',
+        CreditSpecification: { CPUCredits: 'standard' },
+      });
+      sandbox.hasResourceProperties('AWS::RDS::DBInstance', {
+        DBInstanceClass: 'db.t3.micro',
+        DeleteAutomatedBackups: true,
+        DeletionProtection: false,
+      });
+      sandbox.hasResourceProperties('AWS::ECR::Repository', {
+        RepositoryName: 'khatavani-api-sandbox',
+      });
+      sandbox.hasOutput('EcrRepositoryUri', { Value: Match.anyValue() });
+    });
+
+    it('owns exported RDS logs and never retains disposable sandbox storage', () => {
+      const sandbox = Template.fromJSON(offlineTemplate());
+      sandbox.hasResourceProperties('AWS::Logs::LogGroup', {
+        LogGroupName: '/aws/rds/instance/khatavani-postgres-sandbox/postgresql',
+      });
+      const resources = record(record(sandbox.toJSON())['Resources']);
+      expect(
+        Object.values(resources)
+          .map(record)
+          .some(
+            (resource) =>
+              resource['DeletionPolicy'] === 'Retain' || resource['DeletionPolicy'] === 'Snapshot',
+          ),
+      ).toBe(false);
+    });
+
+    it('rejects sandbox deployment outside Ohio', () => {
+      expect(() => buildTemplate('sandbox')).toThrow('us-east-2');
+    });
   });
 
   // ── 1. EC2 ────────────────────────────────────────────────────────────────

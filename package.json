@@ -18,6 +18,9 @@
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
     "type-check": "turbo run type-check",
+    "aws:cost": "npm --prefix infra/aws run aws:cost --",
+    "aws:up": "npm --prefix infra/aws run aws:up --",
+    "aws:down": "npm --prefix infra/aws run aws:down --",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "prepare": "husky install"
   },

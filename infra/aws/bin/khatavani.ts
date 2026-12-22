@@ -18,9 +18,9 @@ const stageName: string =
   process.env['STAGE_NAME'] ??
   'dev';
 
-if (stageName !== 'dev' && stageName !== 'prod') {
+if (stageName !== 'dev' && stageName !== 'prod' && stageName !== 'sandbox') {
   throw new Error(
-    `Invalid stageName "${stageName}". Must be "dev" or "prod". ` +
+    `Invalid stageName "${stageName}". Must be "dev", "prod", or "sandbox". ` +
       'Pass via: cdk deploy -c stageName=dev',
   );
 }
@@ -35,10 +35,11 @@ if (stageName !== 'dev' && stageName !== 'prod') {
 //
 // Or use an AWS profile:
 //   AWS_PROFILE=khatavani cdk deploy
-const account =
-  process.env['CDK_DEFAULT_ACCOUNT'] ?? process.env['AWS_ACCOUNT_ID'];
+const account = process.env['CDK_DEFAULT_ACCOUNT'] ?? process.env['AWS_ACCOUNT_ID'];
 const region =
-  process.env['CDK_DEFAULT_REGION'] ?? process.env['AWS_REGION'] ?? 'ap-south-1';
+  process.env['CDK_DEFAULT_REGION'] ??
+  process.env['AWS_REGION'] ??
+  (stageName === 'sandbox' ? 'us-east-2' : 'ap-south-1');
 const sshCidr = process.env['SSH_CIDR'];
 
 if (!account) {
@@ -58,12 +59,12 @@ new KhatavaniStack(app, `KhatavaniStack-${stageName}`, {
   },
   ...(sshCidr ? { sshCidr } : {}),
   description:
-    `Khatavani infrastructure — ${stageName} stage. ` +
-    'EC2 t2.micro + RDS PostgreSQL t3.micro + DynamoDB + S3 + CloudWatch.',
+    `Khatavani infrastructure - ${stageName} stage. ` +
+    `EC2 ${stageName === 'sandbox' ? 't3.small' : 't2.micro'} + RDS PostgreSQL t3.micro + DynamoDB + S3 + CloudWatch.`,
   tags: {
     Project: 'Khatavani',
     Stage: stageName,
-    ManagedBy: 'aws-cdk',
+    ManagedBy: stageName === 'sandbox' ? 'khatavani-sandbox-cli' : 'aws-cdk',
     // Cost allocation tag — required to track free-tier usage per stage
     CostCenter: `khatavani-${stageName}`,
   },
