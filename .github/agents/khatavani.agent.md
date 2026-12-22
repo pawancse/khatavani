@@ -52,7 +52,8 @@ Apply the relevant role's responsibilities and closeout requirements from
   checks, and report exact results.
 - **Docs:** maintain the VitePress site in `apps/docs/`, source ADRs from
   `docs/adr/`, keep API documentation aligned, and deploy to GitHub Pages from
-  `main`; CI checks `@ApiOperation` on controller routes.
+  `develop` for the approved sandbox path; later environments require separate
+  approval. CI checks `@ApiOperation` on controller routes.
 - Serve API reference pages with self-hosted RapiDoc while retaining Nest
   Swagger decorators and OpenAPI generation. Keep `/api/docs-json` and
   `/api/docs-yaml`; do not re-enable `SwaggerModule.setup`, because the
@@ -139,3 +140,5 @@ API images build from the monorepo workspace context. Exclude host dependencies,
 private environment files, and generated artifacts before copying workspaces.
 Align both image stages with CI's Node 22 runtime, and preserve startup, health,
 and Prisma migration checks while keeping high/critical image scans blocking.
+Commit Bash scripts with LF line endings enforced by Git attributes; local
+Windows shell behavior does not verify Linux compatibility.
