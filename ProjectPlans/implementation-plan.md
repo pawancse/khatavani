@@ -122,21 +122,70 @@ Epic → Feature Stories (OpenAPI spec) → Implementation Issues → Test Issue
 
 - Lint + type-check on PR
 - Unit test on PR
-- Docker build on merge to develop
-- Docker push to ECR on merge to main
+- Build and scan the sandbox deployment image after successful checks.
+- Deploy applications only to an already-provisioned sandbox after the protected
+  approval gate. Resolve current identifiers and endpoints dynamically from AWS
+  outputs or configured parameters; fail if required resources are missing or
+  ambiguous. Run migrations, repeatable synthetic setup, and application tests.
+- Provisioning and teardown are separate owner-triggered npm commands, never
+  deployment or failure-cleanup steps. Keep sandbox resources running until
+  separately approved teardown. Dev and later environments require separate
+  requirements, data protection, and cost approval.
 - Security scans: Trivy, Semgrep, npm audit (all free)
 
 ### Task 3: AWS Infrastructure Bootstrap
 
-- EC2 t2.micro, RDS PostgreSQL t3.micro, DynamoDB, S3, CloudWatch
+- Isolated script-owned sandbox in Ohio: EC2 t3.small with encrypted 8 GiB gp3,
+  RDS PostgreSQL db.t3.micro/20 GiB gp2, DynamoDB, S3, and CloudWatch.
 - AWS CDK (TypeScript) in `infra/aws/`
 - AWS Parameter Store for all secrets
+- Preserve the separate owner-managed instance, default VPC, shared edge/DNS,
+  GitHub Pages, and bootstrap resources. Account eligibility is not inferred
+  from resource sizing; require private cost review before AWS writes.
+- Fresh databases require automated migrations and synthetic configuration in
+  application deployment; infrastructure creation alone is not application
+  deployment or measured workload capacity.
+
+### Task 3a (KHAT-041 / #62): Standalone AWS Resource Provisioning Script
+
+- `npm run aws:up` requires sandbox stage, private scope-bound approval, a unique
+  operation token, and interactive operator confirmation.
+- Prepare and verify a new additions-only change set before executing its exact
+  identity; never adopt existing stacks or drafts.
+- Record stack/resource/volume provenance and dynamic deployment outputs.
+- Owner-operated startup succeeded. Deployment workflows must not invoke it.
+
+### Task 3b (KHAT-042 / #63): Standalone AWS Resource Teardown Script
+
+- `npm run aws:down` requires recorded provenance, matching live inventory,
+  separate current approval, and interactive destruction confirmation.
+- Delete only verified script-owned, isolated synthetic-only sandbox resources;
+  protect real-user data everywhere and all dev-and-later data. Application
+  ledger events remain append-only.
+- Await deletion and check retained resources, instances, volumes, snapshots,
+  backups, S3 versions, ECR images, provider logs, and allocated public IPs.
+  Fail on unknown ownership, missing permissions, or residual resources; never
+  claim account-wide zero billing.
+- Initial owner teardown reached DELETE_COMPLETE. After correcting the RDS
+  post-deletion lookup, every residual check passed and deleted state was
+  recorded. Final corrected CLI teardown remains deferred until Phase 0 testing.
+
+### Task 3c (KHAT-043 / #64): Sandbox Cost Estimator & Approval Report
+
+- `npm run aws:cost` provides offline forecasts and read-only live metadata,
+  dated gross pricing, explicit unknown costs, and private approval examples.
+- Use integer micro-USD internally and quoted decimal USD approval allowances.
+  Keep detailed estimates, account verification, and approval evidence private.
+- `--hours` is a forecast, not an automatic shutdown or spending cap. Historic
+  actual billing and usage-dependent pricing remain explicitly unknown; the
+  owner monitors actual charges separately.
 
 ### Task 4: Docker Compose Stack on EC2
 
 - Keycloak + PowerSync + NestJS API + Grafana OSS
 - Nginx reverse proxy + Let's Encrypt SSL
-- Single t2.micro (Docker Compose resource limits)
+- Single isolated t3.small sandbox; actual Compose workload capacity still needs
+  measurement through the separately approved application deployment.
 
 ### Task 5: Keycloak RBAC Configuration
 

@@ -1,5 +1,6 @@
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
+import * as ecr from 'aws-cdk-lib/aws-ecr';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 
@@ -48,6 +49,9 @@ export class KhatavaniStack extends cdk.Stack {
     super(scope, id, props);
 
     const { stageName } = props;
+    if (stageName === 'sandbox' && props.env?.region !== 'us-east-2') {
+      throw new Error('Sandbox resources are restricted to us-east-2.');
+    }
 
     // ── 1. VPC ────────────────────────────────────────────────────────────────
     const vpc = ec2.Vpc.fromLookup(this, 'DefaultVpc', { isDefault: true });
@@ -110,6 +114,18 @@ export class KhatavaniStack extends cdk.Stack {
       rdsInstance: database.instance,
       apiLogGroup,
     });
+
+    if (stageName === 'sandbox') {
+      const repository = new ecr.Repository(this, 'SandboxImages', {
+        repositoryName: 'khatavani-api-sandbox',
+        removalPolicy: cdk.RemovalPolicy.DESTROY,
+        emptyOnDelete: true,
+        imageScanOnPush: false,
+      });
+      new cdk.CfnOutput(this, 'EcrRepositoryUri', {
+        value: repository.repositoryUri,
+      });
+    }
 
     // ── Stack-level Outputs ───────────────────────────────────────────────────
     new cdk.CfnOutput(this, 'StackName', {

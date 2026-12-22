@@ -116,3 +116,22 @@ beyond the verified Free Tier, pause that implementation, present expected
 costs and alternatives, and wait for the developer's explicit approval before
 proceeding. Continue only work that does not cause or depend on the unapproved
 cost.
+
+Standalone sandbox lifecycle commands are operator-run, not deployment steps.
+Require private scope-bound approvals, recorded provenance, and separate
+confirmation for provisioning and teardown. Preserve owner-managed, shared,
+edge, and bootstrap resources; tags alone do not establish ownership or
+synthetic-only data. Protect real-user data everywhere and all dev-and-later
+data. Only separately approved, isolated synthetic-only sandbox infrastructure
+may be removed with its data; application ledger events remain append-only.
+Keep cost reports and approval evidence private. Reuse `microusd` in
+`infra/aws/lib/sandbox-cost.ts` for exact decimal USD parsing.
+Prepared-create lifecycle tags are on the change set before execution, not
+the draft stack. Pass each CDK tag as its own `--tags KEY=VALUE` argument;
+never automatically adopt or execute an existing draft.
+Emit ASCII template descriptions and UserData comments to avoid observed
+non-ASCII replacement breaking exact fingerprints. Never normalize hashes
+lossily or automatically adopt a mismatched deployment.
+After RDS deletion, query automated backups with the `db-instance-id` filter,
+not `DBInstanceIdentifier`, which requires an existing database. Retained
+backups and failed read permissions must still prevent teardown success.

@@ -44,7 +44,7 @@ export class Storage extends Construct {
         type: dynamodb.AttributeType.STRING,
       },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
-      timeToLiveAttribute: 'expiresAt',
+      ...(props.stageName === 'sandbox' ? {} : { timeToLiveAttribute: 'expiresAt' }),
 
       // Point-in-time recovery is NOT enabled on either stage.
       // PITR costs $0.20/GB/month — it is not covered by the DynamoDB free tier.
@@ -96,31 +96,34 @@ export class Storage extends Construct {
       enforceSSL: true,
 
       // Lifecycle rules
-      lifecycleRules: [
-        {
-          id: 'transition-to-ia',
-          enabled: true,
-          transitions: [
-            {
-              // Move objects to S3 Standard-IA after 30 days to reduce storage cost
-              storageClass: s3.StorageClass.INFREQUENT_ACCESS,
-              transitionAfter: cdk.Duration.days(30),
-            },
-            {
-              // Move to Glacier after 1 year (GST 6-year archival at low cost)
-              storageClass: s3.StorageClass.GLACIER,
-              transitionAfter: cdk.Duration.days(365),
-            },
-          ],
-        },
-        {
-          id: 'expire-old-versions',
-          enabled: true,
-          // Limit noncurrent-version retention; this does not cap total bucket
-          // storage, and must remain consistent with document-retention needs.
-          noncurrentVersionExpiration: cdk.Duration.days(30),
-        },
-      ],
+      lifecycleRules:
+        props.stageName === 'sandbox'
+          ? []
+          : [
+              {
+                id: 'transition-to-ia',
+                enabled: true,
+                transitions: [
+                  {
+                    // Move objects to S3 Standard-IA after 30 days to reduce storage cost
+                    storageClass: s3.StorageClass.INFREQUENT_ACCESS,
+                    transitionAfter: cdk.Duration.days(30),
+                  },
+                  {
+                    // Move to Glacier after 1 year (GST 6-year archival at low cost)
+                    storageClass: s3.StorageClass.GLACIER,
+                    transitionAfter: cdk.Duration.days(365),
+                  },
+                ],
+              },
+              {
+                id: 'expire-old-versions',
+                enabled: true,
+                // Limit noncurrent-version retention; this does not cap total bucket
+                // storage, and must remain consistent with document-retention needs.
+                noncurrentVersionExpiration: cdk.Duration.days(30),
+              },
+            ],
 
       // For dev: destroy bucket and all objects on stack deletion
       // For prod: retain bucket (financial records must survive stack deletion)

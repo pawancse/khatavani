@@ -148,7 +148,7 @@ export class Observability extends Construct {
       exportName: `KhatavaniAlarmTopicArn-${props.stageName}`,
       value: this.alarmTopic.topicArn,
       description:
-        'SNS topic ARN — after first deploy, store this in SSM Parameter Store ' +
+        'SNS topic ARN - after first deploy, store this in SSM Parameter Store ' +
         `at /khatavani/${props.stageName}/sns/alerts-topic-arn`,
     });
   }

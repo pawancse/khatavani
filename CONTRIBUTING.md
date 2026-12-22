@@ -125,6 +125,11 @@ npm run test -w services/api -- --watch
 
 ## Running the Docs Site Locally
 
+For standalone AWS sandbox provisioning, cost estimation, and teardown, see
+the [sandbox operations runbook](./infra/aws/README.md). Lifecycle commands
+are separate operator actions, never deployment steps; detailed estimates
+and approval evidence remain private.
+
 ```bash
 # Install docs dependencies (first time)
 npm install
