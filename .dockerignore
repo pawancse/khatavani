@@ -1,0 +1,12 @@
+.git
+.sandbox
+.aws
+secrets
+**/node_modules
+**/.env*
+**/dist
+**/build
+**/coverage
+**/.turbo
+**/cdk.out
+**/*.log

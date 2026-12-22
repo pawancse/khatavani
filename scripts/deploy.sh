@@ -91,7 +91,7 @@ docker compose \
   --file "${COMPOSE_FILE}" \
   --env-file "${STAGE_ENV_FILE}" \
   run --rm --no-deps api \
-  npx prisma migrate deploy --schema services/api/prisma/schema.prisma
+  node node_modules/prisma/build/index.js migrate deploy --schema services/api/prisma/schema.prisma
 
 # ─── Step 8: Replace the active stage on the shared EC2 ───────────────────────
 # Use the same Compose project so switching stages cannot leave both running.

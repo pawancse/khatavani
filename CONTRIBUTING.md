@@ -106,6 +106,19 @@ See [.kiro/steering/coding-standards.md](./.kiro/steering/coding-standards.md) f
 
 ## Running Tests Locally
 
+`npm run test:coverage` first verifies that the API and GST utility workspaces
+define real Jest coverage commands and that Turborepo schedules both tasks.
+Missing, ambiguous, or placeholder tasks fail rather than yielding a false-green
+coverage run.
+
+The API container builds from the repository root with Node 22. Its production
+image retains Prisma but removes unused bundled npm/corepack tooling. Container
+migrations therefore use
+`node node_modules/prisma/build/index.js migrate deploy --schema services/api/prisma/schema.prisma`,
+not `npx`. CI builds and scans the image without AWS access, then verifies
+startup, HTTP 200 health, and repeatable migrations using an isolated synthetic
+PostgreSQL fixture. Docker context excludes private/local and generated files.
+
 ```bash
 # All unit tests
 npm run test
