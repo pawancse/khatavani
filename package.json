@@ -16,6 +16,7 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "pretest:coverage": "node scripts/verify-coverage-tasks.cjs",
     "test:coverage": "turbo run test:coverage",
     "type-check": "turbo run type-check",
     "aws:cost": "npm --prefix infra/aws run aws:cost --",

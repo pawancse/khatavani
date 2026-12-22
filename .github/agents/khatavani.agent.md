@@ -135,3 +135,7 @@ lossily or automatically adopt a mismatched deployment.
 After RDS deletion, query automated backups with the `db-instance-id` filter,
 not `DBInstanceIdentifier`, which requires an existing database. Retained
 backups and failed read permissions must still prevent teardown success.
+API images build from the monorepo workspace context. Exclude host dependencies,
+private environment files, and generated artifacts before copying workspaces.
+Align both image stages with CI's Node 22 runtime, and preserve startup, health,
+and Prisma migration checks while keeping high/critical image scans blocking.
