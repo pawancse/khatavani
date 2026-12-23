@@ -6,9 +6,15 @@ certificate renewal, schema setup and live smoke checks are not yet implemented.
 Do not use the dev/prod deployment script with this bundle.
 
 The API image must be supplied by immutable digest after its build, scan and
-runtime checks. Parameter Store must supply the database and administrator
-credentials privately. The Keycloak JDBC URL must target an existing,
-separate `keycloak` schema in the sandbox database. Creating that schema and
+runtime checks. On a successful `develop` push, CI preserves the tested image,
+its local image ID and an archive checksum as a one-day GitHub Actions artifact.
+This artifact is not an ECR push or a deployment; a later protected deployment
+must verify and publish that same image. If the artifact expires, rerun the
+build, scans and runtime checks rather than rebuilding during deployment.
+Parameter Store must supply the
+database and administrator credentials privately. The Keycloak JDBC URL must
+target an existing, separate `keycloak` schema in the sandbox database. Creating
+that schema and
 running Prisma migrations require a verified synthetic target and repeatable
 deployment setup; neither is performed by Compose.
 Both database connections require verified TLS and an explicitly supplied,

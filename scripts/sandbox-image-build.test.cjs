@@ -41,3 +41,22 @@ test('legacy shared-host workflow cannot push or deploy', () => {
   assert.match(legacy, /exit 1/);
   assert.doesNotMatch(legacy, /uses:|secrets\.|id-token: write|docker push|aws |scp|ssh/i);
 });
+
+test('only a tested develop image is preserved for a later deployment', () => {
+  const job = workflow.slice(start, end);
+  const scan = job.indexOf('name: Scan sandbox deployment image');
+  const runtime = job.indexOf('name: Verify API image runtime and migrations');
+  const packageImage = job.indexOf('name: Package the tested sandbox image');
+  const upload = job.indexOf('name: Preserve tested sandbox image for deployment');
+  assert.ok(scan >= 0 && scan < runtime && runtime < packageImage && packageImage < upload);
+  const artifactSteps = job.slice(packageImage);
+  assert.equal(
+    (artifactSteps.match(/if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/develop'/g) || []).length,
+    2,
+  );
+  assert.match(artifactSteps, /docker image inspect --format/);
+  assert.match(artifactSteps, /docker image save "khatavani-api:\$\{\{ github\.sha \}\}"/);
+  assert.match(artifactSteps, /sha256sum sandbox-api-image\.tar\.gz/);
+  assert.match(artifactSteps, /if-no-files-found: error/);
+  assert.match(artifactSteps, /retention-days: 1/);
+});
