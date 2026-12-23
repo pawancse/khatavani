@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
 import http.client
 import json
+import os
 import sys
 
 
 API_HOST = "api.sandbox.khatavani.in"
+ORIGIN_HOST = "origin.sandbox.khatavani.in"
 DOCS_HOST = "sandbox.khatavani.in"
 ISSUER = f"https://{API_HOST}/auth/realms/khatavani"
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
 
-def fetch(host, path):
+def fetch(host, path, *, host_header=None):
+    if any(name in os.environ for name in ("SSL_CERT_FILE", "SSL_CERT_DIR", "OPENSSL_CONF", "OPENSSL_MODULES")):
+        raise ValueError("TLS trust overrides are not allowed for sandbox smoke checks.")
     connection = http.client.HTTPSConnection(host, timeout=15)
     try:
-        connection.request("GET", path, headers={"Accept": "*/*"})
+        headers = {"Accept": "*/*"}
+        if host_header is not None:
+            headers["Host"] = host_header
+        connection.request("GET", path, headers=headers)
         response = connection.getresponse()
         body = response.read(MAX_RESPONSE_BYTES + 1)
         if len(body) > MAX_RESPONSE_BYTES:
@@ -45,6 +52,13 @@ def smoke(fetch_response=fetch):
     if json_object(health, "API health").get("status") != "ok":
         raise ValueError("API health did not report healthy.")
 
+    origin_health = check_status(
+        lambda host, path: fetch_response(host, path, host_header=API_HOST),
+        "Origin health", ORIGIN_HOST, "/api/v1/health", 200,
+    )
+    if json_object(origin_health, "Origin health").get("status") != "ok":
+        raise ValueError("Origin health did not report healthy.")
+
     discovery = check_status(
         fetch_response, "Keycloak discovery", API_HOST,
         "/auth/realms/khatavani/.well-known/openid-configuration", 200,
@@ -72,7 +86,7 @@ def main():
     except (OSError, http.client.HTTPException, ValueError):
         print("Sandbox smoke checks failed; inspect the HTTPS endpoints privately.", file=sys.stderr)
         return 1
-    print("Sandbox viewer HTTPS, health, access boundaries, and Pages checks passed.")
+    print("Sandbox viewer and direct origin HTTPS, health, access boundaries, and Pages checks passed.")
     return 0
 
 

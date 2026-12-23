@@ -89,8 +89,14 @@ resource usage, TLS, authentication, and the unchanged GitHub Pages route must
 be verified after deployment. PowerSync is deferred and is not included.
 
 `python scripts/sandbox_smoke.py` provides a read-only viewer-side check after
-an approved deployment. It verifies API health and OpenAPI, Keycloak discovery
-and issuer, unauthenticated API rejection, blocked administration routes, and
-the existing Pages route over HTTPS. It does not deploy or verify database contents,
-authenticated login, origin TLS, resource capacity, or backup and restore.
+an approved deployment, plus a direct origin check using the origin hostname
+for TLS and the API hostname as the forwarded HTTP Host. It verifies API health
+and OpenAPI, Keycloak discovery and issuer, unauthenticated API rejection,
+blocked administration routes, and the existing Pages route over HTTPS. It does
+not deploy or verify database contents,
+authenticated login, CloudFront's actual origin connection, origin identity,
+resource capacity, or backup and restore. The direct check requires network
+access to the origin and uses the host's default TLS trust store. The check
+refuses OpenSSL trust/configuration environment overrides; the host and its
+trust store must still be protected from untrusted modification.
 It is not connected to the workflow yet.

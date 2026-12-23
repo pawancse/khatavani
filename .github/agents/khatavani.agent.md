@@ -49,6 +49,8 @@ Apply the relevant role's responsibilities and closeout requirements from
   sandbox origin must serve a trusted certificate matching either the origin
   domain or forwarded viewer Host and explicitly restrict public routes. Do
   not expose Grafana through the origin.
+  The prepared sandbox certificate validator requires the origin hostname
+  specifically, even though CloudFront also permits the forwarded viewer Host.
   Validate HTTPS and routing after each successful `develop` deployment build.
   Pull requests run offline checks only. Sandbox teardown must not remove the
   shared distribution or GitHub Pages; shared routing and DNS changes require
