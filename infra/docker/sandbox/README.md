@@ -11,6 +11,10 @@ its local image ID and an archive checksum as a one-day GitHub Actions artifact.
 This artifact is not an ECR push or a deployment; a later protected deployment
 must verify and publish that same image. If the artifact expires, rerun the
 build, scans and runtime checks rather than rebuilding during deployment.
+The sandbox image publisher validates the artifact, commit label, assumed
+sandbox role and returned ECR digest. It is not yet connected to a deployment
+workflow; do not invoke it without verified resource ownership and the
+protected deployment approval.
 Parameter Store must supply the
 database and administrator credentials privately. The Keycloak JDBC URL must
 target an existing, separate `keycloak` schema in the sandbox database. Creating
