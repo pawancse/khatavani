@@ -39,6 +39,23 @@ agent or another process on this computer. `--profile` is passed explicitly to
 AWS CLI and CDK; inherited access-key/session-token environment variables are
 removed from those child processes when selecting a named profile.
 
+## Read-only deployment discovery
+
+After the build and image checks succeed on a `develop` push, the protected
+`sandbox` environment runs infrastructure discovery using its configured
+`AWS_READ_ROLE_ARN` and short-lived OIDC credentials. The role needs read access
+to STS, CloudFormation, EC2, Systems Manager instance information, RDS, ECR and
+DynamoDB. A missing stack, unexpected identity or status, or denied read fails
+the job; it does not provision, deploy, or tear down anything.
+
+Discovery checks stack outputs against resource metadata, the EC2 and SSM
+status, a private available RDS instance, the ECR repository, and the ledger
+table. It only checks the S3 bucket through CloudFormation metadata. Passing
+does not establish resource ownership, synthetic-only data, runtime readiness,
+DNS/TLS, or authorization to deploy. These require separate verification and
+approval. The `--hours` cost estimate never stops the sandbox; the owner
+chooses when to run the separately approved `aws:down` command.
+
 ## Private estimates and approvals
 
 The ignored `.sandbox` directory contains local estimates, approval examples,

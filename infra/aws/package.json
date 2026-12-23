@@ -11,7 +11,8 @@
     "test": "jest",
     "aws:cost": "ts-node bin/sandbox.ts cost",
     "aws:up": "ts-node bin/sandbox.ts up",
-    "aws:down": "ts-node bin/sandbox.ts down"
+    "aws:down": "ts-node bin/sandbox.ts down",
+    "sandbox:preflight": "ts-node bin/sandbox-preflight.ts"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.140.0",

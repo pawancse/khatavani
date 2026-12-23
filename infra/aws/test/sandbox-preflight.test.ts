@@ -1,0 +1,151 @@
+import { AwsRead, checkSandboxInfrastructure } from '../lib/sandbox-preflight';
+
+const account = '000000000000';
+const role = `arn:aws:iam::${account}:role/sandbox/read-role`;
+const instanceId = 'i-0123456789abcdef0';
+const databaseId = 'sandbox-db';
+const bucketName = 'sandbox-assets';
+const tableName = 'sandbox-ledger';
+const repositoryName = 'sandbox-image';
+const repositoryUri = `${account}.dkr.ecr.us-east-2.amazonaws.com/${repositoryName}`;
+const endpoint = 'sandbox-db.example.test';
+const stackId = `arn:aws:cloudformation:us-east-2:${account}:stack/KhatavaniStack-sandbox/example`;
+
+function fixture() {
+  const outputs = [
+    { OutputKey: 'StageName', OutputValue: 'sandbox' },
+    { OutputKey: 'Region', OutputValue: 'us-east-2' },
+    { OutputKey: 'StackName', OutputValue: 'KhatavaniStack-sandbox' },
+    { OutputKey: 'EcrRepositoryUri', OutputValue: repositoryUri },
+    ...[
+      ['Ec2InstanceId', instanceId],
+      ['Ec2PublicIp', '192.0.2.1'],
+      ['RdsEndpoint', endpoint],
+      ['RdsPort', '5432'],
+      ['AssetsBucketName', bucketName],
+      ['LedgerTableName', tableName],
+    ].map(([name, value]) => ({
+      ExportName: `Khatavani${name}-sandbox`,
+      OutputValue: value,
+    })),
+  ];
+  const resources = [
+    ['AWS::EC2::Instance', instanceId],
+    ['AWS::RDS::DBInstance', databaseId],
+    ['AWS::S3::Bucket', bucketName],
+    ['AWS::DynamoDB::Table', tableName],
+    ['AWS::ECR::Repository', repositoryName],
+  ].map(([type, id]) => ({
+    ResourceType: type,
+    PhysicalResourceId: id,
+    ResourceStatus: 'CREATE_COMPLETE',
+  }));
+  const stack = {
+    StackId: stackId,
+    StackStatus: 'CREATE_COMPLETE',
+    Tags: [
+      { Key: 'Project', Value: 'Khatavani' },
+      { Key: 'Stage', Value: 'sandbox' },
+      { Key: 'ManagedBy', Value: 'khatavani-sandbox-cli' },
+    ],
+    Outputs: outputs,
+  };
+  const database = {
+    DBInstanceIdentifier: databaseId,
+    DBInstanceStatus: 'available',
+    PubliclyAccessible: false,
+    Endpoint: { Address: endpoint, Port: 5432 },
+  };
+  const agent = { InstanceId: instanceId, PingStatus: 'Online' };
+  const responses: Record<string, unknown> = {
+    'sts:get-caller-identity': {
+      Account: account,
+      Arn: `arn:aws:sts::${account}:assumed-role/read-role/example-session`,
+    },
+    'cloudformation:describe-stacks': { Stacks: [stack] },
+    'cloudformation:list-stack-resources': { StackResourceSummaries: resources },
+    'ec2:describe-instances': {
+      Reservations: [{ Instances: [{ InstanceId: instanceId, State: { Name: 'running' } }] }],
+    },
+    'ssm:describe-instance-information': { InstanceInformationList: [agent] },
+    'rds:describe-db-instances': { DBInstances: [database] },
+    'ecr:describe-repositories': { repositories: [{ repositoryUri }] },
+    'dynamodb:describe-table': { Table: { TableName: tableName, TableStatus: 'ACTIVE' } },
+  };
+  const read = jest.fn<ReturnType<AwsRead>, Parameters<AwsRead>>((service, operation) => {
+    const key = `${service}:${operation}`;
+    if (!(key in responses)) throw new Error(`Unexpected AWS request ${key}`);
+    return responses[key];
+  });
+  return { read, outputs, resources, stack, database, agent, responses };
+}
+
+describe('read-only sandbox discovery', () => {
+  it('resolves and checks the existing sandbox without issuing write operations', () => {
+    const { read } = fixture();
+    expect(() => checkSandboxInfrastructure(read, role)).not.toThrow();
+    expect(read.mock.calls.map(([service, operation]) => `${service}:${operation}`)).toEqual([
+      'sts:get-caller-identity',
+      'cloudformation:describe-stacks',
+      'cloudformation:list-stack-resources',
+      'ec2:describe-instances',
+      'ssm:describe-instance-information',
+      'rds:describe-db-instances',
+      'ecr:describe-repositories',
+      'dynamodb:describe-table',
+    ]);
+  });
+
+  it('rejects a different AWS account before selecting a stack', () => {
+    const { read } = fixture();
+    expect(() =>
+      checkSandboxInfrastructure(read, 'arn:aws:iam::111111111111:role/read-role'),
+    ).toThrow('identity');
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects credentials for a different role in the same account', () => {
+    const { read } = fixture();
+    expect(() =>
+      checkSandboxInfrastructure(read, `arn:aws:iam::${account}:role/other-role`),
+    ).toThrow('identity');
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects ambiguous outputs and mismatched stack resources', () => {
+    const ambiguous = fixture();
+    ambiguous.outputs.push({ ...ambiguous.outputs[0]! });
+    expect(() => checkSandboxInfrastructure(ambiguous.read, role)).toThrow('ambiguous');
+
+    const mismatch = fixture();
+    mismatch.resources[0]!.PhysicalResourceId = 'i-11111111111111111';
+    expect(() => checkSandboxInfrastructure(mismatch.read, role)).toThrow('do not match');
+  });
+
+  it('rejects a stack that is not a completed sandbox creation', () => {
+    const { read, stack } = fixture();
+    stack.StackStatus = 'UPDATE_COMPLETE';
+    expect(() => checkSandboxInfrastructure(read, role)).toThrow('identity or status');
+  });
+
+  it('fails when the instance is not available through Systems Manager', () => {
+    const { read, agent } = fixture();
+    agent.PingStatus = 'ConnectionLost';
+    expect(() => checkSandboxInfrastructure(read, role)).toThrow('not online');
+  });
+
+  it('rejects a public or unavailable database', () => {
+    const { read, database } = fixture();
+    database.PubliclyAccessible = true;
+    expect(() => checkSandboxInfrastructure(read, role)).toThrow('database');
+    database.PubliclyAccessible = false;
+    database.DBInstanceStatus = 'stopped';
+    expect(() => checkSandboxInfrastructure(read, role)).toThrow('database');
+  });
+
+  it('surfaces read failures instead of reporting discovery success', () => {
+    const { read, responses } = fixture();
+    delete responses['dynamodb:describe-table'];
+    expect(() => checkSandboxInfrastructure(read, role)).toThrow('Unexpected AWS request');
+  });
+});

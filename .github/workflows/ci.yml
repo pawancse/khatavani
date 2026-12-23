@@ -59,7 +59,7 @@ jobs:
         run: npm ci
 
       - name: Test sandbox workflow configuration
-        run: node --test scripts/sandbox-read-access.test.cjs scripts/sandbox-prerequisites.test.cjs scripts/sandbox-image-build.test.cjs scripts/coverage-tasks.test.cjs
+        run: node --test scripts/sandbox-read-access.test.cjs scripts/sandbox-prerequisites.test.cjs scripts/sandbox-image-build.test.cjs scripts/sandbox-discovery.test.cjs scripts/coverage-tasks.test.cjs
 
       - name: Run tests with coverage
         run: npm run test:coverage
@@ -204,3 +204,65 @@ jobs:
             services/api/dist/
             packages/*/dist/
           retention-days: 1
+
+  sandbox-discovery:
+    name: Discover Sandbox Infrastructure
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: [build, sandbox-image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: sandbox
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: infra/aws/package-lock.json
+      - name: Install CDK dependencies
+        run: npm ci --prefix infra/aws
+      - name: Require sandbox read role
+        env:
+          SANDBOX_READ_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
+        run: |
+          if [ -z "$SANDBOX_READ_ROLE_ARN" ]; then
+            echo "::error::Configure the sandbox read role in the protected environment."
+            exit 1
+          fi
+      - name: Request short-lived GitHub OIDC token
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-discovery-oidc-token
+        with:
+          script: |
+            const fs = require('node:fs/promises');
+            const token = await core.getIDToken('sts.amazonaws.com');
+            await fs.writeFile(process.env.AWS_WEB_IDENTITY_TOKEN_FILE, token, {
+              mode: 0o600,
+              flag: 'wx',
+            });
+      - name: Check existing sandbox infrastructure
+        env:
+          SANDBOX_READ_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
+          AWS_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
+          AWS_ROLE_SESSION_NAME: sandbox-discovery
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-discovery-oidc-token
+          AWS_DEFAULT_REGION: us-east-2
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_CONFIG_FILE: /dev/null
+          AWS_SHARED_CREDENTIALS_FILE: /dev/null
+        run: |
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE
+          unset AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI
+          unset AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
+          npm --prefix infra/aws run sandbox:preflight
+      - name: Remove temporary OIDC token
+        if: always()
+        env:
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-discovery-oidc-token
+        run: rm -f -- "$AWS_WEB_IDENTITY_TOKEN_FILE"
