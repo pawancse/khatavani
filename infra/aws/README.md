@@ -57,6 +57,13 @@ DNS/TLS, or authorization to deploy. These require separate verification and
 approval. The `--hours` cost estimate never stops the sandbox; the owner
 chooses when to run the separately approved `aws:down` command.
 
+For a future deployment handoff, run
+`npm run sandbox:preflight -- --output PRIVATE_FILE` from `infra/aws` to write
+verified identifiers to a new file instead of the log. It refuses to overwrite
+an existing file. Store it only in a private temporary directory and remove it
+after use. Windows requires appropriate directory ACLs; the Unix file mode
+alone does not ensure privacy. This option does not deploy.
+
 ## Private estimates and approvals
 
 The ignored `.sandbox` directory contains local estimates, approval examples,
