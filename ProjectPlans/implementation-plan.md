@@ -182,8 +182,13 @@ Epic → Feature Stories (OpenAPI spec) → Implementation Issues → Test Issue
 
 ### Task 4: Docker Compose Stack on EC2
 
-- Keycloak + PowerSync + NestJS API + Grafana OSS
-- Nginx reverse proxy + Let's Encrypt SSL
+- Prepare an initial sandbox deployment of Keycloak, NestJS API, Grafana OSS,
+  and Nginx. Use the documented shared CloudFront design, preserving GitHub
+  Pages and requiring HTTPS to the origin. Routing and origin TLS remain
+  unverified and require separate approval before changes.
+- Defer PowerSync configuration and its database prerequisite to Phase 2,
+  tracked by #67. The five-service acceptance criterion in #5 remains open;
+  the initial four-service deployment does not complete that story.
 - Single isolated t3.small sandbox; actual Compose workload capacity still needs
   measurement through the separately approved application deployment.
 
@@ -257,6 +262,9 @@ Epic → Feature Stories (OpenAPI spec) → Implementation Issues → Test Issue
 
 - WatermelonDB (SQLite-backed, offline-first)
 - PowerSync client configuration
+- Complete the separately approved sandbox logical-replication and durable
+  PowerSync setup tracked by #67; do not modify an existing sandbox through
+  `aws:up` or assume a parameter change is effective without verification.
 - Keycloak PKCE auth (react-native-app-auth)
 
 ### Task 14: Billing Screen — Camera Barcode + Loose Items
