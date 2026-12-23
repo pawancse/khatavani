@@ -15,6 +15,9 @@ build, scans and runtime checks rather than rebuilding during deployment.
 The same artifact contains a deterministic, allowlisted runtime bundle and
 checksum. The checksum detects corruption, not provenance; the deployment
 workflow must also establish that it came from the approved CI run.
+After protected discovery, a read-only handoff job downloads only this CI
+run's artifact, verifies its checksums and image identity, and compares the
+runtime bundle with the checked-out commit. It does not publish or deploy.
 The sandbox image publisher validates the artifact, commit label, assumed
 sandbox role and returned ECR digest. It is not yet connected to a deployment
 workflow; do not invoke it without verified resource ownership and the

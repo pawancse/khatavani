@@ -1,5 +1,9 @@
 # Standalone sandbox operations
 
+**Do not run older copies of `aws:up` or `aws:down`.** The requested backup
+and restore workflow is not complete, and those copies do not enforce it.
+Lifecycle updates are managed separately from this public CD work.
+
 From the repository root:
 
 ```powershell

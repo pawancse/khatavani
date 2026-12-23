@@ -300,3 +300,39 @@ jobs:
         env:
           AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-discovery-oidc-token
         run: rm -f -- "$AWS_WEB_IDENTITY_TOKEN_FILE"
+
+  sandbox-handoff:
+    name: Verify Sandbox Deployment Handoff
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: [sandbox-discovery, sandbox-image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Download this run's tested artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sandbox-api-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sandbox-handoff
+      - name: Validate tested image and runtime bundle
+        working-directory: ${{ runner.temp }}/sandbox-handoff
+        run: |
+          set -eu
+          test "$(wc -l < sandbox-api-image.tar.gz.sha256)" -eq 1
+          test "$(wc -l < sandbox-runtime-bundle.tar.gz.sha256)" -eq 1
+          grep -qEx '[0-9a-f]{64}  sandbox-api-image\.tar\.gz' sandbox-api-image.tar.gz.sha256
+          grep -qEx '[0-9a-f]{64}  sandbox-runtime-bundle\.tar\.gz' sandbox-runtime-bundle.tar.gz.sha256
+          sha256sum --check sandbox-api-image.tar.gz.sha256 sandbox-runtime-bundle.tar.gz.sha256
+          test "$(wc -l < sandbox-api-image.id)" -eq 1
+          grep -qEx 'sha256:[0-9a-f]{64}' sandbox-api-image.id
+          docker image load --input sandbox-api-image.tar.gz
+          image="khatavani-api:$GITHUB_SHA"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$(cat sandbox-api-image.id)"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
+          python "$GITHUB_WORKSPACE/scripts/sandbox_bundle.py" pack --root "$GITHUB_WORKSPACE" --archive "$RUNNER_TEMP/expected-sandbox-bundle.tar.gz"
+          cmp sandbox-runtime-bundle.tar.gz "$RUNNER_TEMP/expected-sandbox-bundle.tar.gz"
+          python "$GITHUB_WORKSPACE/scripts/sandbox_bundle.py" extract --archive sandbox-runtime-bundle.tar.gz --sha256 "$(cut -d' ' -f1 sandbox-runtime-bundle.tar.gz.sha256)" --destination "$RUNNER_TEMP/validated-sandbox-bundle"
