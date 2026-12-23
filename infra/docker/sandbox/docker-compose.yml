@@ -1,3 +1,5 @@
+name: khatavani-sandbox
+
 services:
   api:
     image: ${SANDBOX_API_IMAGE:?An immutable sandbox API image is required}
@@ -68,7 +70,8 @@ services:
       - application
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ${SANDBOX_TLS_DIR:?TLS directory is required}:/run/khatavani-tls:ro
+      - ${SANDBOX_TLS_DIR:?TLS directory is required}/live/origin.sandbox.khatavani.in:/run/khatavani-tls/live/origin.sandbox.khatavani.in:ro
+      - ${SANDBOX_TLS_DIR:?TLS directory is required}/archive/origin.sandbox.khatavani.in:/run/khatavani-tls/archive/origin.sandbox.khatavani.in:ro
       - ${SANDBOX_ACME_DIR:?ACME directory is required}:/var/www/certbot:ro
     depends_on:
       api:

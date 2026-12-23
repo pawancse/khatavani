@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule renewal of the Khatavani sandbox origin certificate
+
+[Timer]
+OnCalendar=*-*-* 02,14:00:00
+RandomizedDelaySec=15min
+Persistent=true
+Unit=khatavani-sandbox-cert-renew.service
+
+[Install]
+WantedBy=timers.target

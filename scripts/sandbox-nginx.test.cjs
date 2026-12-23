@@ -23,8 +23,8 @@ test('sandbox origin restricts public routes and does not expose Grafana', () =>
 });
 
 test('sandbox origin requires TLS and does not trust incoming forwarded headers', () => {
-  assert.match(config, /ssl_certificate \/run\/khatavani-tls\/fullchain\.pem;/);
-  assert.match(config, /ssl_certificate_key \/run\/khatavani-tls\/privkey\.pem;/);
+  assert.match(config, /ssl_certificate \/run\/khatavani-tls\/live\/origin\.sandbox\.khatavani\.in\/fullchain\.pem;/);
+  assert.match(config, /ssl_certificate_key \/run\/khatavani-tls\/live\/origin\.sandbox\.khatavani\.in\/privkey\.pem;/);
   assert.match(config, /ssl_protocols TLSv1\.2 TLSv1\.3;/);
   assert.equal((config.match(/proxy_set_header X-Forwarded-For \$remote_addr;/g) || []).length, 2);
   assert.doesNotMatch(config, /\$proxy_add_x_forwarded_for|\$http_x_forwarded_for/);

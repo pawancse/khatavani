@@ -1,0 +1,11 @@
+[Unit]
+Description=Renew the Khatavani sandbox origin certificate
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=20min
+Environment=PATH=/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/usr/bin/flock -n /run/lock/khatavani-sandbox-cert-renew.lock /usr/bin/python3 /usr/local/libexec/khatavani/sandbox_cert_renewal.py

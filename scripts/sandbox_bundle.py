@@ -13,10 +13,13 @@ import zlib
 
 FILES = (
     "infra/docker/sandbox/docker-compose.yml",
+    "infra/docker/sandbox/khatavani-sandbox-cert-renew.service",
+    "infra/docker/sandbox/khatavani-sandbox-cert-renew.timer",
     "infra/docker/sandbox/nginx-acme.conf",
     "infra/docker/sandbox/nginx.conf",
     "infra/keycloak/khatavani-realm.json",
     "scripts/sandbox_certificate.py",
+    "scripts/sandbox_cert_renewal.py",
     "scripts/sandbox_database.py",
     "scripts/sandbox_runtime_config.py",
 )

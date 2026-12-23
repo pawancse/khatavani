@@ -19,8 +19,16 @@ cleanup() {
     echo 'Failed to remove the sandbox proxy test network.' >&2
     status=1
   fi
-  rm -f -- "${work}/fullchain.pem" "${work}/privkey.pem" "${work}/acme/.well-known/acme-challenge/probe"
-  for directory in "${work}/acme/.well-known/acme-challenge" "${work}/acme/.well-known" "${work}/acme"; do
+  rm -f -- "${work}/tls/live/origin.sandbox.khatavani.in/fullchain.pem" \
+    "${work}/tls/live/origin.sandbox.khatavani.in/privkey.pem" \
+    "${work}/tls/archive/origin.sandbox.khatavani.in/fullchain1.pem" \
+    "${work}/tls/archive/origin.sandbox.khatavani.in/privkey1.pem" \
+    "${work}/tls/archive/origin.sandbox.khatavani.in/fullchain2.pem" \
+    "${work}/tls/archive/origin.sandbox.khatavani.in/privkey2.pem" \
+    "${work}/acme/.well-known/acme-challenge/probe"
+  for directory in "${work}/tls/live/origin.sandbox.khatavani.in" "${work}/tls/live" \
+    "${work}/tls/archive/origin.sandbox.khatavani.in" "${work}/tls/archive" "${work}/tls" \
+    "${work}/acme/.well-known/acme-challenge" "${work}/acme/.well-known" "${work}/acme"; do
     if [[ -d "${directory}" ]] && ! rmdir -- "${directory}"; then status=1; fi
   done
   rmdir -- "${work}"
@@ -68,16 +76,23 @@ if [[ "${code}" != 404 ]]; then
   exit 1
 fi
 
+mkdir -p "${work}/tls/live/origin.sandbox.khatavani.in" "${work}/tls/archive/origin.sandbox.khatavani.in"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
   -subj '/CN=origin.sandbox.khatavani.in' \
-  -keyout "${work}/privkey.pem" -out "${work}/fullchain.pem" >/dev/null 2>&1
+  -keyout "${work}/tls/archive/origin.sandbox.khatavani.in/privkey1.pem" \
+  -out "${work}/tls/archive/origin.sandbox.khatavani.in/fullchain1.pem" >/dev/null 2>&1
+ln -s ../../archive/origin.sandbox.khatavani.in/fullchain1.pem \
+  "${work}/tls/live/origin.sandbox.khatavani.in/fullchain.pem"
+ln -s ../../archive/origin.sandbox.khatavani.in/privkey1.pem \
+  "${work}/tls/live/origin.sandbox.khatavani.in/privkey.pem"
 network="$(docker network create "khatavani-proxy-test-${RANDOM}-${RANDOM}")"
 mock="$(docker run --detach --network "${network}" --network-alias api \
   --network-alias keycloak node:22-alpine node -e \
   'const http=require("node:http"); for(const p of [3000,8080]) http.createServer((req,res)=>{res.end(JSON.stringify({port:p,path:req.url,host:req.headers.host,authorization:req.headers.authorization,forwarded:req.headers["x-forwarded-for"]}));}).listen(p,"0.0.0.0");')"
 proxy="$(docker run --detach --network "${network}" --publish '127.0.0.1::443' \
   --mount "type=bind,src=$(pwd)/infra/docker/sandbox/nginx.conf,dst=/etc/nginx/conf.d/default.conf,readonly" \
-  --mount "type=bind,src=${work},dst=/run/khatavani-tls,readonly" \
+  --mount "type=bind,src=${work}/tls/live/origin.sandbox.khatavani.in,dst=/run/khatavani-tls/live/origin.sandbox.khatavani.in,readonly" \
+  --mount "type=bind,src=${work}/tls/archive/origin.sandbox.khatavani.in,dst=/run/khatavani-tls/archive/origin.sandbox.khatavani.in,readonly" \
   nginx:1.27-alpine)"
 docker exec "${proxy}" nginx -t
 port="$(docker port "${proxy}" 443/tcp)"
@@ -131,4 +146,29 @@ if [[ "${code}" != 404 ]]; then
   echo "Unexpected status ${code} for an unknown host." >&2
   exit 1
 fi
-echo 'Sandbox proxy routing and isolation checks passed.'
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+  -subj '/CN=origin.sandbox.khatavani.in' \
+  -keyout "${work}/tls/archive/origin.sandbox.khatavani.in/privkey2.pem" \
+  -out "${work}/tls/archive/origin.sandbox.khatavani.in/fullchain2.pem" >/dev/null 2>&1
+expected="$(openssl x509 -in "${work}/tls/archive/origin.sandbox.khatavani.in/fullchain2.pem" -noout -fingerprint -sha256)"
+ln -sfn ../../archive/origin.sandbox.khatavani.in/fullchain2.pem \
+  "${work}/tls/live/origin.sandbox.khatavani.in/fullchain.pem"
+ln -sfn ../../archive/origin.sandbox.khatavani.in/privkey2.pem \
+  "${work}/tls/live/origin.sandbox.khatavani.in/privkey.pem"
+docker exec "${proxy}" nginx -t
+docker exec "${proxy}" nginx -s reload
+actual=''
+for attempt in {1..30}; do
+  if actual="$(openssl s_client -connect "127.0.0.1:${port}" \
+      -servername origin.sandbox.khatavani.in </dev/null 2>/dev/null \
+      | openssl x509 -noout -fingerprint -sha256 2>/dev/null)" \
+      && [[ "${actual}" == "${expected}" ]]; then
+    break
+  fi
+  sleep 1
+done
+if [[ "${actual}" != "${expected}" ]]; then
+  echo 'Sandbox proxy did not serve the renewed certificate.' >&2
+  exit 1
+fi
+echo 'Sandbox proxy routing, isolation, and certificate reload checks passed.'

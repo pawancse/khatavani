@@ -2,7 +2,7 @@
 
 This bundle is for the isolated, synthetic Ohio sandbox only. It is not a
 deployment mechanism: the protected pipeline, configuration delivery,
-certificate renewal, database setup wiring and live smoke checks are not yet
+certificate setup, database setup wiring and live smoke checks are not yet
 implemented.
 Do not use the dev/prod deployment script with this bundle.
 
@@ -64,27 +64,46 @@ Nginx publishes only ports 80 and 443, exposes API and auth routes, and rejects
 Grafana and Keycloak administration routes. Grafana has no public port and
 uses an isolated network. Access to Grafana or Keycloak administration needs a
 separately controlled operator path. The certificate directory must contain a
-valid trusted certificate and key; the certificate must match the origin
-domain or forwarded API hostname. ACME issuance and renewal need a bootstrap
+valid trusted certificate and key under the selected Certbot lineage; the
+certificate must match the origin hostname. ACME issuance needs a bootstrap
 mechanism before this HTTPS configuration can start. Do not substitute a
 self-signed certificate for deployment.
 
 The bundle includes a separate HTTP-only Nginx bootstrap configuration that
 serves ACME challenges for `origin.sandbox.khatavani.in` and rejects other
-requests. It does not issue or renew certificates. A future runner must verify
-DNS ownership and the sandbox instance, ensure port 80 is available without
+requests. It does not issue certificates. A future runner must verify DNS
+ownership and the sandbox instance, ensure port 80 is available without
 stopping existing services, manage the ACME account and certificate files
-privately, validate the resulting trusted certificate, and arrange renewal and
-Nginx reloads before this can be used.
+privately, and validate the resulting trusted certificate before use.
 
 The bundled `sandbox_certificate.py` checks that an origin certificate chains
 to the host's default trust store, matches the origin hostname and its private
 key, and has at least seven days remaining. It invokes OpenSSL without logging
 certificate or key content. It does not obtain, renew, install, or reload a
-certificate, validate the trust store, or prove that Nginx serves the checked
-files. Protect the certificate directory and the host's trust store from
+certificate or validate the trust store. Protect the certificate directory and the host's trust store from
 untrusted modification; the deployment runner must call it after verifying the
 target and before using the certificate.
+
+The bundle includes a renewal command and systemd service/timer; neither is
+installed or enabled by the bundle. After separately approved deployment, the
+runner must install trusted Certbot, configure its webroot lineage for
+`origin.sandbox.khatavani.in`, and place both Python scripts and the unit files
+in root-owned, non-writable locations matching the service. Compose must use
+project name `khatavani-sandbox`, `SANDBOX_TLS_DIR=/etc/letsencrypt`, and
+`SANDBOX_ACME_DIR=/var/lib/khatavani/acme`. Only the origin lineage's live and
+archive directories are mounted read-only: the live certificate links into
+its archive. Protect the host directory, renewal configuration, account and
+logs; do not mount other certificates or ACME account keys into Nginx.
+Before enabling the timer, verify that the lineage uses the intended ACME
+account, webroot, hostname and controlled hooks, run a staging renewal and
+verify certificate serving and failure alerts. The command checks the local
+Docker socket and refuses an unexpected or ambiguous Nginx container, mounts,
+or a certificate lineage containing other names. It invokes Certbot with a
+controlled environment, checks the certificate, tests and reloads Nginx, and
+verifies that local Nginx serves the checked certificate over trusted TLS. A failure or
+timeout requires private investigation; the script does not roll back
+Certbot's live files or prove that CloudFront accepted the renewed certificate.
+Certificate expiry monitoring and initial issuance are not yet wired.
 
 The memory limits are initial safeguards, not measured capacity. Health,
 resource usage, TLS, authentication, and the unchanged GitHub Pages route must
