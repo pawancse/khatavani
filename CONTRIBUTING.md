@@ -206,10 +206,10 @@ existing direct Pages hostname and DNS. Sandbox teardown must not remove the
 persistent distribution. The distribution forwards all paths to the origin;
 the sandbox origin must not expose Grafana publicly. The owner approved a
 bounded sandbox scope; verify its private approval, certificate, DNS and origin
-routing before deployment. CloudFront forwards the viewer Host header, so the
-origin's TLS certificate and virtual host must support
-`api.sandbox.khatavani.in`; verify origin TLS and application forwarding before
-cutover.
+routing before deployment. CloudFront forwards the viewer Host header. The
+origin's trusted TLS certificate must match either
+`origin.sandbox.khatavani.in` or `api.sandbox.khatavani.in`, and its virtual
+host must support the latter. Verify origin TLS and forwarding before cutover.
 Scope changes require renewed approval.
 
 The stack requires an existing API-hostname ACM certificate in `us-east-1`.

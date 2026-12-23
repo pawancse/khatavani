@@ -45,6 +45,10 @@ Apply the relevant role's responsibilities and closeout requirements from
   restricted to `develop`, with short-lived, least-privilege OIDC roles.
   Target `api.sandbox.khatavani.in` through a persistent API-only CloudFront
   distribution; preserve the direct `sandbox.khatavani.in` Pages route.
+  The edge forwards the viewer Host and all paths without caching; the
+  sandbox origin must serve a trusted certificate matching either the origin
+  domain or forwarded viewer Host and explicitly restrict public routes. Do
+  not expose Grafana through the origin.
   Validate HTTPS and routing after each successful `develop` deployment build.
   Pull requests run offline checks only. Sandbox teardown must not remove the
   shared distribution or GitHub Pages; shared routing and DNS changes require
