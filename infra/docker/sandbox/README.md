@@ -11,6 +11,9 @@ its local image ID and an archive checksum as a one-day GitHub Actions artifact.
 This artifact is not an ECR push or a deployment; a later protected deployment
 must verify and publish that same image. If the artifact expires, rerun the
 build, scans and runtime checks rather than rebuilding during deployment.
+The same artifact contains a deterministic, allowlisted runtime bundle and
+checksum. The checksum detects corruption, not provenance; the deployment
+workflow must also establish that it came from the approved CI run.
 The sandbox image publisher validates the artifact, commit label, assumed
 sandbox role and returned ECR digest. It is not yet connected to a deployment
 workflow; do not invoke it without verified resource ownership and the

@@ -57,6 +57,8 @@ test('only a tested develop image is preserved for a later deployment', () => {
   assert.match(artifactSteps, /docker image inspect --format/);
   assert.match(artifactSteps, /docker image save "khatavani-api:\$\{\{ github\.sha \}\}"/);
   assert.match(artifactSteps, /sha256sum sandbox-api-image\.tar\.gz/);
+  assert.match(artifactSteps, /python scripts\/sandbox_bundle\.py pack/);
+  assert.match(artifactSteps, /sha256sum sandbox-runtime-bundle\.tar\.gz/);
   assert.match(artifactSteps, /if-no-files-found: error/);
   assert.match(artifactSteps, /retention-days: 1/);
 });

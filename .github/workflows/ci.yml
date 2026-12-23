@@ -190,8 +190,10 @@ jobs:
         run: |
           test "$(docker image inspect --format '{{.Id}}' "khatavani-api:${{ github.sha }}")" = "$(cat "$RUNNER_TEMP/sandbox-api-image.id")"
           docker image save "khatavani-api:${{ github.sha }}" | gzip -1 > "$RUNNER_TEMP/sandbox-api-image.tar.gz"
+          python scripts/sandbox_bundle.py pack --root . --archive "$RUNNER_TEMP/sandbox-runtime-bundle.tar.gz"
           cd "$RUNNER_TEMP"
           sha256sum sandbox-api-image.tar.gz > sandbox-api-image.tar.gz.sha256
+          sha256sum sandbox-runtime-bundle.tar.gz > sandbox-runtime-bundle.tar.gz.sha256
 
       - name: Preserve tested sandbox image for deployment
         if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
@@ -202,6 +204,8 @@ jobs:
             ${{ runner.temp }}/sandbox-api-image.id
             ${{ runner.temp }}/sandbox-api-image.tar.gz
             ${{ runner.temp }}/sandbox-api-image.tar.gz.sha256
+            ${{ runner.temp }}/sandbox-runtime-bundle.tar.gz
+            ${{ runner.temp }}/sandbox-runtime-bundle.tar.gz.sha256
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
