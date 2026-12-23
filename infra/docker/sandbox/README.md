@@ -75,6 +75,15 @@ stopping existing services, manage the ACME account and certificate files
 privately, validate the resulting trusted certificate, and arrange renewal and
 Nginx reloads before this can be used.
 
+The bundled `sandbox_certificate.py` checks that an origin certificate chains
+to the host's default trust store, matches the origin hostname and its private
+key, and has at least seven days remaining. It invokes OpenSSL without logging
+certificate or key content. It does not obtain, renew, install, or reload a
+certificate, validate the trust store, or prove that Nginx serves the checked
+files. Protect the certificate directory and the host's trust store from
+untrusted modification; the deployment runner must call it after verifying the
+target and before using the certificate.
+
 The memory limits are initial safeguards, not measured capacity. Health,
 resource usage, TLS, authentication, and the unchanged GitHub Pages route must
 be verified after deployment. PowerSync is deferred and is not included.

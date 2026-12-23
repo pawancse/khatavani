@@ -16,6 +16,7 @@ FILES = (
     "infra/docker/sandbox/nginx-acme.conf",
     "infra/docker/sandbox/nginx.conf",
     "infra/keycloak/khatavani-realm.json",
+    "scripts/sandbox_certificate.py",
     "scripts/sandbox_database.py",
     "scripts/sandbox_runtime_config.py",
 )
