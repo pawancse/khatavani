@@ -29,6 +29,6 @@ const synthesizer: cdk.IStackSynthesizer = {
 export const app = new cdk.App();
 export const stack = new SandboxEdgeStack(app, 'KhatavaniSandboxEdge', {
   env: { account, region: 'us-east-2' },
-  description: 'Persistent shared sandbox edge; sandbox teardown must not remove it.',
+  description: 'Persistent sandbox API edge; sandbox teardown must not remove it.',
   synthesizer,
 });
