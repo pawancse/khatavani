@@ -206,6 +206,12 @@ caching for application paths. The shared distribution and its Pages request
 policy are retained on stack deletion.
 Grafana is not exposed by this edge template.
 
+The target API hostname is `api.sandbox.khatavani.in`; the current template
+only configures `sandbox.khatavani.in` and does not yet implement that target.
+Preserve the existing documentation hostname and GitHub Pages route. The new
+hostname, certificate coverage, DNS, and origin routing require inspection,
+cost review, and separate approval before implementation or deployment.
+
 The stack requires an existing sandbox-hostname ACM certificate in `us-east-1`.
 It does not create the certificate, DNS records, application origin, deployment
 pipeline, or per-build smoke tests. It uses asset-free legacy synthesis without

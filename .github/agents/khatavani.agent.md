@@ -43,8 +43,9 @@ Apply the relevant role's responsibilities and closeout requirements from
   gate below.
   Sandbox AWS workflows use the protected `sandbox` GitHub environment,
   restricted to `develop`, with short-lived, least-privilege OIDC roles.
-  Use a persistent shared CloudFront distribution for the sandbox hostname;
-  validate HTTPS and routing after each successful `develop` deployment build.
+  Target `api.sandbox.khatavani.in` through the persistent shared CloudFront
+  distribution; preserve the `sandbox.khatavani.in` documentation route.
+  Validate HTTPS and routing after each successful `develop` deployment build.
   Pull requests run offline checks only. Sandbox teardown must not remove the
   shared distribution or GitHub Pages; shared routing and DNS changes require
   separate approval.
