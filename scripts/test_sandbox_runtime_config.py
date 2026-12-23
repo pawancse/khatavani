@@ -16,7 +16,7 @@ ENDPOINT = "synthetic.example.test"
 VALUES = {
     "DATABASE_URL": "postgresql://synthetic:secret@synthetic.example.test:5432/khatavani?schema=public&sslmode=require&sslaccept=strict&sslrootcert=/run/khatavani-rds/ca.pem",
     "KEYCLOAK_DB_URL": "jdbc:postgresql://synthetic.example.test:5432/khatavani?currentSchema=keycloak&sslmode=verify-full&sslrootcert=/run/khatavani-rds/ca.pem",
-    "KEYCLOAK_DB_USERNAME": "synthetic",
+    "KEYCLOAK_DB_USERNAME": "keycloak_synthetic",
     "KEYCLOAK_DB_PASSWORD": "quote\"and\\backslash'and$dollar",
     "KEYCLOAK_ADMIN": "synthetic",
     "KEYCLOAK_ADMIN_PASSWORD": "synthetic",
@@ -90,6 +90,18 @@ class SandboxRuntimeConfigTest(unittest.TestCase):
             with self.subTest(key=key):
                 with self.assertRaises(ValueError):
                     config.parse_parameters(example, ENDPOINT, 5432)
+
+    def test_rejects_same_api_and_keycloak_database_user_including_encoded_url(self):
+        for username in ("synthetic", "%73ynthetic"):
+            example = payload()
+            api = next(item for item in example["Parameters"] if item["Name"] == config.PREFIX + "DATABASE_URL")
+            api["Value"] = VALUES["DATABASE_URL"].replace("synthetic:secret@", f"{username}:secret@")
+            keycloak = next(
+                item for item in example["Parameters"] if item["Name"] == config.PREFIX + "KEYCLOAK_DB_USERNAME"
+            )
+            keycloak["Value"] = "synthetic"
+            with self.subTest(username=username), self.assertRaisesRegex(ValueError, "separate database user"):
+                config.parse_parameters(example, ENDPOINT, 5432)
 
     def test_ssm_fetch_uses_only_fixed_sandbox_parameters_and_writes_privately(self):
         response = subprocess.CompletedProcess([], 0, json.dumps(payload()).encode(), b"")

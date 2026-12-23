@@ -48,8 +48,14 @@ class SandboxDatabaseTest(unittest.TestCase):
             ca.write_text("synthetic")
             bad = copy.deepcopy(payload())
             bad["Parameters"][0]["Value"] = bad["Parameters"][0]["Value"].replace(ENDPOINT, "other.test")
+            shared_user = payload()
+            next(
+                item for item in shared_user["Parameters"]
+                if item["Name"] == database.config.PREFIX + "KEYCLOAK_DB_USERNAME"
+            )["Value"] = "synthetic"
             cases = [
                 (bad, REPOSITORY, IMAGE, ca),
+                (shared_user, REPOSITORY, IMAGE, ca),
                 (payload(), REPOSITORY, IMAGE.replace("@sha256:", ":latest"), ca),
                 (payload(), REPOSITORY, IMAGE.replace("123456789012", "123456789013"), ca),
                 (payload(), REPOSITORY, IMAGE, Path(directory) / "missing"),

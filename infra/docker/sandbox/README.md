@@ -45,7 +45,9 @@ The configuration validator accepts only SecureString parameters named
 `GRAFANA_ADMIN_USER`, and `GRAFANA_ADMIN_PASSWORD` under
 `/khatavani/sandbox/runtime/`. It checks both URLs against a separately
 verified sandbox RDS endpoint, rejects unexpected connection options and
-requires the API's public schema and Keycloak's separate schema. Prisma uses
+requires the API's public schema, Keycloak's separate schema and distinct
+database usernames. This username check does not establish database privileges.
+Prisma uses
 `sslmode=require`, `sslaccept=strict`, and
 `sslrootcert=/run/khatavani-rds/ca.pem`; Keycloak JDBC uses
 `sslmode=verify-full` and the same root certificate path. The file generator

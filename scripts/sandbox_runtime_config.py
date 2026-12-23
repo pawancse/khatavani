@@ -4,7 +4,7 @@ import json
 import os
 import subprocess
 import sys
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 
 PREFIX = "/khatavani/sandbox/runtime/"
@@ -79,6 +79,8 @@ def check_database_urls(values, endpoint, port):
         matches = False
     if not matches:
         raise ValueError("Database URLs do not match the verified sandbox database.")
+    if unquote(api.username, errors="strict") == values["KEYCLOAK_DB_USERNAME"]:
+        raise ValueError("Keycloak must use a separate database user.")
     api_query = parse_qs(api.query, keep_blank_values=True)
     keycloak_query = parse_qs(keycloak.query, keep_blank_values=True)
     if set(api_query) - {
