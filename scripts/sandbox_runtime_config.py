@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import subprocess
 import sys
 from urllib.parse import parse_qs, urlsplit
 
@@ -115,14 +116,49 @@ def write_env_file(path, values):
         raise
 
 
+def fetch_parameters():
+    try:
+        result = subprocess.run(
+            [
+                "aws", "ssm", "get-parameters", "--region", "us-east-2",
+                "--names", *(PREFIX + name for name in REQUIRED),
+                "--with-decryption", "--output", "json", "--no-cli-pager",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+            timeout=90,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise ValueError("Sandbox parameter retrieval timed out.") from error
+    if result.returncode != 0:
+        raise ValueError("Sandbox parameter retrieval failed.")
+    return json.loads(result.stdout)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Prepare private sandbox runtime configuration.")
     parser.add_argument("--expected-endpoint", required=True)
     parser.add_argument("--expected-port", required=True, type=int)
     parser.add_argument("--output", required=True)
+    parser.add_argument(
+        "--from-ssm", action="store_true",
+        help="Retrieve the fixed sandbox SecureString parameters using the current AWS identity.",
+    )
     args = parser.parse_args()
+    if args.from_ssm:
+        try:
+            payload = fetch_parameters()
+        except (ValueError, OSError, UnicodeDecodeError):
+            print("Sandbox runtime parameter retrieval failed; check SSM access and availability.", file=sys.stderr)
+            return 1
+    else:
+        try:
+            payload = json.load(sys.stdin)
+        except (ValueError, OSError, UnicodeDecodeError):
+            print("Sandbox runtime parameter input is invalid.", file=sys.stderr)
+            return 1
     try:
-        payload = json.load(sys.stdin)
         values = parse_parameters(payload, args.expected_endpoint, args.expected_port)
         write_env_file(args.output, values)
     except (ValueError, OSError):

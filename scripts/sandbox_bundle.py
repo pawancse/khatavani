@@ -15,6 +15,7 @@ FILES = (
     "infra/docker/sandbox/docker-compose.yml",
     "infra/docker/sandbox/nginx.conf",
     "infra/keycloak/khatavani-realm.json",
+    "scripts/sandbox_database.py",
     "scripts/sandbox_runtime_config.py",
 )
 MAX_FILE_BYTES = 1024 * 1024

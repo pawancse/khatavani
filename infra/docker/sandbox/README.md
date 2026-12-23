@@ -2,7 +2,8 @@
 
 This bundle is for the isolated, synthetic Ohio sandbox only. It is not a
 deployment mechanism: the protected pipeline, configuration delivery,
-certificate renewal, schema setup and live smoke checks are not yet implemented.
+certificate renewal, database setup wiring and live smoke checks are not yet
+implemented.
 Do not use the dev/prod deployment script with this bundle.
 
 The API image must be supplied by immutable digest after its build, scan and
@@ -20,10 +21,19 @@ workflow; do not invoke it without verified resource ownership and the
 protected deployment approval.
 Parameter Store must supply the
 database and administrator credentials privately. The Keycloak JDBC URL must
-target an existing, separate `keycloak` schema in the sandbox database. Creating
-that schema and
-running Prisma migrations require a verified synthetic target and repeatable
-deployment setup; neither is performed by Compose.
+target a separate `keycloak` schema in the sandbox database. The database
+preparation component is designed to create that schema using the configured
+Keycloak DB user, reject an existing schema owned by another user, and apply
+committed Prisma migrations using the immutable API image. Container-level
+validation has not run locally. The Keycloak DB user needs
+permission to create a schema on first deployment; credentials and privileges
+must be configured privately. The component is not connected to a deployment
+runner. It requires independently verified synthetic resources, a trusted RDS
+CA file readable by the API image user, and an assessment of pending migrations
+for data-loss risk before execution. Neither database setup nor migrations are
+performed by Compose. A timeout does not prove that the database command has
+stopped; investigate its state before retrying. Do not automatically reverse
+migrations.
 Both database connections require verified TLS and an explicitly supplied,
 trusted RDS CA bundle mounted read-only into the API and Keycloak containers.
 The configuration validator accepts only SecureString parameters named
@@ -37,6 +47,13 @@ requires the API's public schema and Keycloak's separate schema. Prisma uses
 `sslrootcert=/run/khatavani-rds/ca.pem`; Keycloak JDBC uses
 `sslmode=verify-full` and the same root certificate path. The file generator
 must run on Linux with a private temporary directory and never print its input.
+Its `--from-ssm` option reads exactly those eight
+parameters with decryption using the current AWS identity and Ohio region;
+it does not configure permissions or verify the identity. A future deployment
+runner must verify the instance and its role, supply the independently
+discovered database endpoint and port, prevent inherited environment values
+from overriding the generated Compose env file, and remove that file after use.
+Do not invoke this option until the target and authorization are verified.
 
 Nginx publishes only ports 80 and 443, exposes API and auth routes, and rejects
 Grafana and Keycloak administration routes. Grafana has no public port and
