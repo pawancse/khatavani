@@ -78,3 +78,10 @@ Nginx reloads before this can be used.
 The memory limits are initial safeguards, not measured capacity. Health,
 resource usage, TLS, authentication, and the unchanged GitHub Pages route must
 be verified after deployment. PowerSync is deferred and is not included.
+
+`python scripts/sandbox_smoke.py` provides a read-only viewer-side check after
+an approved deployment. It verifies API health and OpenAPI, Keycloak discovery
+and issuer, unauthenticated API rejection, blocked administration routes, and
+the existing Pages route over HTTPS. It does not deploy or verify database contents,
+authenticated login, origin TLS, resource capacity, or backup and restore.
+It is not connected to the workflow yet.
