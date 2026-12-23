@@ -5,10 +5,11 @@ work="$(mktemp -d)"
 network=''
 mock=''
 proxy=''
+bootstrap=''
 cleanup() {
   status=$?
   trap - EXIT
-  for id in "${proxy}" "${mock}"; do
+  for id in "${bootstrap}" "${proxy}" "${mock}"; do
     if [[ -n "${id}" ]] && ! docker rm --force "${id}" >/dev/null; then
       echo 'Failed to remove a sandbox proxy test container.' >&2
       status=1
@@ -18,11 +19,54 @@ cleanup() {
     echo 'Failed to remove the sandbox proxy test network.' >&2
     status=1
   fi
-  rm -f -- "${work}/fullchain.pem" "${work}/privkey.pem"
+  rm -f -- "${work}/fullchain.pem" "${work}/privkey.pem" "${work}/acme/.well-known/acme-challenge/probe"
+  for directory in "${work}/acme/.well-known/acme-challenge" "${work}/acme/.well-known" "${work}/acme"; do
+    if [[ -d "${directory}" ]] && ! rmdir -- "${directory}"; then status=1; fi
+  done
   rmdir -- "${work}"
   exit "${status}"
 }
 trap cleanup EXIT
+
+mkdir -p "${work}/acme/.well-known/acme-challenge"
+chmod 755 "${work}/acme" "${work}/acme/.well-known" "${work}/acme/.well-known/acme-challenge"
+printf 'synthetic-challenge' > "${work}/acme/.well-known/acme-challenge/probe"
+chmod 644 "${work}/acme/.well-known/acme-challenge/probe"
+bootstrap="$(docker run --detach --publish '127.0.0.1::80' \
+  --mount "type=bind,src=$(pwd)/infra/docker/sandbox/nginx-acme.conf,dst=/etc/nginx/conf.d/default.conf,readonly" \
+  --mount "type=bind,src=${work}/acme,dst=/var/www/certbot,readonly" \
+  nginx:1.27-alpine)"
+docker exec "${bootstrap}" nginx -t
+bootstrap_port="$(docker port "${bootstrap}" 80/tcp)"
+bootstrap_port="${bootstrap_port##*:}"
+bootstrap_url="http://127.0.0.1:${bootstrap_port}"
+challenge=''
+for attempt in {1..30}; do
+  if challenge="$(curl --silent --show-error --fail \
+      -H 'Host: origin.sandbox.khatavani.in' \
+      "${bootstrap_url}/.well-known/acme-challenge/probe" 2>/dev/null)"; then
+    break
+  fi
+  sleep 1
+done
+if [[ "${challenge}" != 'synthetic-challenge' ]]; then
+  echo 'Sandbox ACME bootstrap did not serve its challenge.' >&2
+  exit 1
+fi
+for target in "/api/probe" "/"; do
+  code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+    -H 'Host: origin.sandbox.khatavani.in' "${bootstrap_url}${target}")"
+  if [[ "${code}" != 404 ]]; then
+    echo "Unexpected bootstrap status ${code} for ${target}." >&2
+    exit 1
+  fi
+done
+code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+  -H 'Host: invalid.example' "${bootstrap_url}/.well-known/acme-challenge/probe")"
+if [[ "${code}" != 404 ]]; then
+  echo "Unexpected bootstrap status ${code} for an unknown host." >&2
+  exit 1
+fi
 
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
   -subj '/CN=origin.sandbox.khatavani.in' \

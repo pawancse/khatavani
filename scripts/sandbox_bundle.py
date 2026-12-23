@@ -13,6 +13,7 @@ import zlib
 
 FILES = (
     "infra/docker/sandbox/docker-compose.yml",
+    "infra/docker/sandbox/nginx-acme.conf",
     "infra/docker/sandbox/nginx.conf",
     "infra/keycloak/khatavani-realm.json",
     "scripts/sandbox_database.py",

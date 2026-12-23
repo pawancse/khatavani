@@ -64,6 +64,14 @@ domain or forwarded API hostname. ACME issuance and renewal need a bootstrap
 mechanism before this HTTPS configuration can start. Do not substitute a
 self-signed certificate for deployment.
 
+The bundle includes a separate HTTP-only Nginx bootstrap configuration that
+serves ACME challenges for `origin.sandbox.khatavani.in` and rejects other
+requests. It does not issue or renew certificates. A future runner must verify
+DNS ownership and the sandbox instance, ensure port 80 is available without
+stopping existing services, manage the ACME account and certificate files
+privately, validate the resulting trusted certificate, and arrange renewal and
+Nginx reloads before this can be used.
+
 The memory limits are initial safeguards, not measured capacity. Health,
 resource usage, TLS, authentication, and the unchanged GitHub Pages route must
 be verified after deployment. PowerSync is deferred and is not included.
