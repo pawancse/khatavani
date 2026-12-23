@@ -3,9 +3,9 @@
 The Khatavani API is a RESTful NestJS service running at `/api/v1/`.
 
 All endpoints require a Keycloak Bearer token (`Authorization: Bearer <token>`).
-For a local API, see [RapiDoc](http://localhost:3000/api/docs) and the
-[OpenAPI JSON](http://localhost:3000/api/docs-json). A sandbox URL will be
-published after its deployment and HTTPS routing are verified.
+For a local API, RapiDoc is at `http://localhost:3000/api/docs` and the
+OpenAPI JSON is at `http://localhost:3000/api/docs-json`. A sandbox URL will
+be published after its deployment and HTTPS routing are verified.
 
 ## Authentication
 
