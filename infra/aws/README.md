@@ -75,6 +75,9 @@ as unknown/additional, not zero. It is not an invoice, a complete quote, a
 spending cap, or a Free Tier entitlement check. Review current pricing privately
 before every approval; update the pricing snapshot if rates change. Creation,
 setup, and deletion time also count toward the planned billable hours.
+Custom-resource effects and charges are also explicitly unknown. Changes to
+the report change its approval scope; generate and review a fresh report and
+approval rather than reusing earlier approval evidence.
 
 Optional assumed credit runway:
 

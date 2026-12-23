@@ -82,11 +82,20 @@ describe('sandbox cost estimation', () => {
       expect.arrayContaining([
         'AWS::S3::Bucket: usage-dependent charges are not included.',
         'AWS::ECR::Repository: usage-dependent charges are not included.',
+        'Custom::S3AutoDeleteObjects: custom resource effects and charges are not included.',
       ]),
     );
     expect(cost.templateSha256).toBe(hash(template));
     expect(cost.pricingSources).toHaveLength(3);
     expect(estimate(template, 730).baselineMicrousd).toBe('34914000');
+  });
+
+  it('identifies unpriced effects of additional custom resources', () => {
+    const changed = record(JSON.parse(JSON.stringify(template)));
+    record(changed['Resources'])['Extra'] = { Type: 'Custom::UnpricedService' };
+    expect(estimate(changed, 8).unknownCosts).toContain(
+      'Custom::UnpricedService: custom resource effects and charges are not included.',
+    );
   });
 
   it.each([0, -1, 731, 1.5, NaN])('rejects invalid hours %s', (hours) => {

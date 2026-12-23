@@ -179,7 +179,9 @@ export function estimate(template: unknown, hours: number): CostReport {
       unknownCosts.add('Backup storage, RDS CPU surplus credits, and transfer.');
     } else if (unpricedTypes.has(type)) {
       unknownCosts.add(`${type}: usage-dependent charges are not included.`);
-    } else if (!nonbillableTypes.has(type) && !type.startsWith('Custom::')) {
+    } else if (type.startsWith('Custom::')) {
+      unknownCosts.add(`${type}: custom resource effects and charges are not included.`);
+    } else if (!nonbillableTypes.has(type)) {
       throw new Error(`Unsupported resource type: ${type}.`);
     }
   }
