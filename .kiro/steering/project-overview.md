@@ -110,10 +110,11 @@ khatavani/                        ← Turborepo monorepo root
 
 ## Target Sandbox Edge
 
-- Target `api.sandbox.khatavani.in` for the sandbox API through the persistent
-  CloudFront distribution. Preserve the existing GitHub Pages documentation
-  route at `sandbox.khatavani.in`; require HTTPS on viewer and origin
-  connections. The API hostname and routing are not yet verified.
+- Target `api.sandbox.khatavani.in` for the sandbox API through a persistent
+  API-only CloudFront distribution. Preserve the existing direct GitHub Pages
+  documentation route and DNS at `sandbox.khatavani.in`; require HTTPS on
+  viewer and origin connections. The API hostname and routing are not yet
+  verified.
 - After each successful `develop` deployment build, test HTTPS and routing.
   Pull requests run offline checks only. Cloud writes require the protected
   sandbox environment and the AWS cost and change approval gate.

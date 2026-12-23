@@ -43,12 +43,14 @@ Apply the relevant role's responsibilities and closeout requirements from
   gate below.
   Sandbox AWS workflows use the protected `sandbox` GitHub environment,
   restricted to `develop`, with short-lived, least-privilege OIDC roles.
-  Target `api.sandbox.khatavani.in` through the persistent shared CloudFront
-  distribution; preserve the `sandbox.khatavani.in` documentation route.
+  Target `api.sandbox.khatavani.in` through a persistent API-only CloudFront
+  distribution; preserve the direct `sandbox.khatavani.in` Pages route.
   Validate HTTPS and routing after each successful `develop` deployment build.
   Pull requests run offline checks only. Sandbox teardown must not remove the
   shared distribution or GitHub Pages; shared routing and DNS changes require
   separate approval.
+  The legacy shared-host deployment is disabled; do not restore it without
+  separate environment, access, cost, and deployment approval.
 - **QA:** tests and performance scripts; add focused coverage, run relevant
   checks, and report exact results.
 - **Docs:** maintain the VitePress site in `apps/docs/`, source ADRs from

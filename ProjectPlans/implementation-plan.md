@@ -183,9 +183,9 @@ Epic → Feature Stories (OpenAPI spec) → Implementation Issues → Test Issue
 ### Task 4: Docker Compose Stack on EC2
 
 - Prepare an initial sandbox deployment of Keycloak, NestJS API, Grafana OSS,
-  and Nginx. Target `api.sandbox.khatavani.in` through the shared CloudFront
-  design, preserving GitHub Pages and requiring HTTPS to the origin. Routing
-  and origin TLS remain unverified and require separate approval before changes.
+  and Nginx. Target `api.sandbox.khatavani.in` through an API-only CloudFront
+  distribution, preserving direct GitHub Pages DNS and requiring HTTPS to the
+  origin. Routing and origin TLS remain unverified.
 - Defer PowerSync configuration and its database prerequisite to Phase 2,
   tracked by #67. The five-service acceptance criterion in #5 remains open;
   the initial four-service deployment does not complete that story.
