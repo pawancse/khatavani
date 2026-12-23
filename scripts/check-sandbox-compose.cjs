@@ -20,6 +20,7 @@ process.stdin.on('end', () => {
   assert.equal(services.api.environment.KEYCLOAK_ADMIN_PASSWORD, undefined);
   assert.equal(services.api.environment.GF_SECURITY_ADMIN_PASSWORD, undefined);
   assert.equal(services.keycloak.environment.DATABASE_URL, undefined);
+  assert.equal(services.keycloak.environment.KC_DB_PASSWORD, 'quote"and\\backslash\'and$$dollar');
   assert.equal(services.nginx.environment, undefined);
   console.log('Sandbox Compose isolation and configuration checks passed.');
 });

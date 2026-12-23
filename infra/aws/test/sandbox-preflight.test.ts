@@ -9,6 +9,7 @@ const tableName = 'sandbox-ledger';
 const repositoryName = 'sandbox-image';
 const repositoryUri = `${account}.dkr.ecr.us-east-2.amazonaws.com/${repositoryName}`;
 const endpoint = 'sandbox-db.example.test';
+const publicIp = '192.0.2.1';
 const stackId = `arn:aws:cloudformation:us-east-2:${account}:stack/KhatavaniStack-sandbox/example`;
 
 function fixture() {
@@ -19,7 +20,7 @@ function fixture() {
     { OutputKey: 'EcrRepositoryUri', OutputValue: repositoryUri },
     ...[
       ['Ec2InstanceId', instanceId],
-      ['Ec2PublicIp', '192.0.2.1'],
+      ['Ec2PublicIp', publicIp],
       ['RdsEndpoint', endpoint],
       ['RdsPort', '5432'],
       ['AssetsBucketName', bucketName],
@@ -65,7 +66,9 @@ function fixture() {
     'cloudformation:describe-stacks': { Stacks: [stack] },
     'cloudformation:list-stack-resources': { StackResourceSummaries: resources },
     'ec2:describe-instances': {
-      Reservations: [{ Instances: [{ InstanceId: instanceId, State: { Name: 'running' } }] }],
+      Reservations: [{
+        Instances: [{ InstanceId: instanceId, PublicIpAddress: publicIp, State: { Name: 'running' } }],
+      }],
     },
     'ssm:describe-instance-information': { InstanceInformationList: [agent] },
     'rds:describe-db-instances': { DBInstances: [database] },
@@ -83,7 +86,15 @@ function fixture() {
 describe('read-only sandbox discovery', () => {
   it('resolves and checks the existing sandbox without issuing write operations', () => {
     const { read } = fixture();
-    expect(() => checkSandboxInfrastructure(read, role)).not.toThrow();
+    expect(checkSandboxInfrastructure(read, role)).toEqual({
+      instanceId,
+      publicIp,
+      databaseEndpoint: endpoint,
+      databasePort: '5432',
+      bucketName,
+      tableName,
+      repositoryUri,
+    });
     expect(read.mock.calls.map(([service, operation]) => `${service}:${operation}`)).toEqual([
       'sts:get-caller-identity',
       'cloudformation:describe-stacks',
@@ -132,6 +143,16 @@ describe('read-only sandbox discovery', () => {
     const { read, agent } = fixture();
     agent.PingStatus = 'ConnectionLost';
     expect(() => checkSandboxInfrastructure(read, role)).toThrow('not online');
+  });
+
+  it('rejects a public IP that no longer matches the running instance', () => {
+    const { read, outputs } = fixture();
+    const ip = outputs.find(
+      (entry) => 'ExportName' in entry && entry.ExportName === 'KhatavaniEc2PublicIp-sandbox',
+    );
+    if (!ip) throw new Error('Fixture is missing the public IP output.');
+    ip.OutputValue = '192.0.2.2';
+    expect(() => checkSandboxInfrastructure(read, role)).toThrow('public IP');
   });
 
   it('rejects a public or unavailable database', () => {

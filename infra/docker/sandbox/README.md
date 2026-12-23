@@ -11,6 +11,19 @@ credentials privately. The Keycloak JDBC URL must target an existing,
 separate `keycloak` schema in the sandbox database. Creating that schema and
 running Prisma migrations require a verified synthetic target and repeatable
 deployment setup; neither is performed by Compose.
+Both database connections require verified TLS and an explicitly supplied,
+trusted RDS CA bundle mounted read-only into the API and Keycloak containers.
+The configuration validator accepts only SecureString parameters named
+`DATABASE_URL`, `KEYCLOAK_DB_URL`, `KEYCLOAK_DB_USERNAME`,
+`KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD`,
+`GRAFANA_ADMIN_USER`, and `GRAFANA_ADMIN_PASSWORD` under
+`/khatavani/sandbox/runtime/`. It checks both URLs against a separately
+verified sandbox RDS endpoint, rejects unexpected connection options and
+requires the API's public schema and Keycloak's separate schema. Prisma uses
+`sslmode=require`, `sslaccept=strict`, and
+`sslrootcert=/run/khatavani-rds/ca.pem`; Keycloak JDBC uses
+`sslmode=verify-full` and the same root certificate path. The file generator
+must run on Linux with a private temporary directory and never print its input.
 
 Nginx publishes only ports 80 and 443, exposes API and auth routes, and rejects
 Grafana and Keycloak administration routes. Grafana has no public port and

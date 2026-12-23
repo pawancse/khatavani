@@ -2,12 +2,25 @@ import { record, records, region, stackName, text } from './sandbox-cost';
 
 export type AwsRead = (service: string, operation: string, args: string[]) => unknown;
 
+export interface SandboxResources {
+  readonly instanceId: string;
+  readonly publicIp: string;
+  readonly databaseEndpoint: string;
+  readonly databasePort: string;
+  readonly bucketName: string;
+  readonly tableName: string;
+  readonly repositoryUri: string;
+}
+
 function unique(values: Record<string, unknown>[], message: string): Record<string, unknown> {
   if (values.length !== 1) throw new Error(message);
   return values[0]!;
 }
 
-export function checkSandboxInfrastructure(read: AwsRead, expectedRole: string): void {
+export function checkSandboxInfrastructure(
+  read: AwsRead,
+  expectedRole: string,
+): SandboxResources {
   const match =
     /^arn:aws:iam::(\d{12}):role\/(?:[A-Za-z0-9+=,.@_-]+\/)*([A-Za-z0-9+=,.@_-]+)$/.exec(
       expectedRole,
@@ -66,7 +79,7 @@ export function checkSandboxInfrastructure(read: AwsRead, expectedRole: string):
   const bucketName = output('KhatavaniAssetsBucketName-sandbox', true);
   const tableName = output('KhatavaniLedgerTableName-sandbox', true);
   const repositoryUri = output('EcrRepositoryUri');
-  output('KhatavaniEc2PublicIp-sandbox', true);
+  const publicIp = output('KhatavaniEc2PublicIp-sandbox', true);
   const repositoryPrefix = `${expectedAccount}.dkr.ecr.${region}.amazonaws.com/`;
   if (
     !repositoryUri.startsWith(repositoryPrefix) ||
@@ -101,8 +114,12 @@ export function checkSandboxInfrastructure(read: AwsRead, expectedRole: string):
   const instances = record(read('ec2', 'describe-instances', ['--instance-ids', instanceId]));
   const found = records(instances['Reservations']).flatMap((entry) => records(entry['Instances']));
   const instance = unique(found, 'Sandbox instance is missing or ambiguous.');
-  if (instance['InstanceId'] !== instanceId || record(instance['State'])['Name'] !== 'running') {
-    throw new Error('Sandbox instance is not running.');
+  if (
+    instance['InstanceId'] !== instanceId ||
+    record(instance['State'])['Name'] !== 'running' ||
+    instance['PublicIpAddress'] !== publicIp
+  ) {
+    throw new Error('Sandbox instance identity, public IP, or status is unexpected.');
   }
   const managed = record(
     read('ssm', 'describe-instance-information', [
@@ -149,4 +166,13 @@ export function checkSandboxInfrastructure(read: AwsRead, expectedRole: string):
   if (table['TableName'] !== tableName || table['TableStatus'] !== 'ACTIVE') {
     throw new Error('Sandbox ledger table is unavailable.');
   }
+  return {
+    instanceId,
+    publicIp,
+    databaseEndpoint: endpoint,
+    databasePort: port,
+    bucketName,
+    tableName,
+    repositoryUri,
+  };
 }
