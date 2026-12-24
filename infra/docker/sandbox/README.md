@@ -1,9 +1,9 @@
 # Sandbox runtime
 
-This bundle is for the isolated, synthetic Ohio sandbox only. It is not a
-deployment mechanism: the protected pipeline, configuration delivery,
-certificate setup, database setup wiring and live smoke checks are not yet
-implemented.
+This bundle is for the isolated, synthetic Ohio sandbox only. Deployment and
+post-deployment checks are now wired into CI as the `sandbox-deploy` and
+`sandbox-post-deploy-smoke` jobs described below; certificate issuance and
+database setup wiring remain outside this public pipeline (see below).
 Do not use the dev/prod deployment script with this bundle.
 
 The API image must be supplied by immutable digest after its build, scan and
@@ -16,9 +16,10 @@ The same artifact contains a deterministic, allowlisted runtime bundle and
 checksum. A separate non-AWS job attests the tested image archive, image ID
 and runtime bundle on `develop` pushes. The handoff verifies their GitHub
 provenance, source commit, branch and workflow before using them. A checksum
-alone detects corruption, not provenance. The future instance-side runner
-must independently verify the approved release and artifacts before execution;
-handoff verification alone does not constrain content substituted afterward.
+alone detects corruption, not provenance. The instance-side runner, described
+below, must independently verify the approved release and artifacts before
+execution; handoff verification alone does not constrain content substituted
+afterward.
 After protected discovery, a read-only handoff job downloads only this CI
 run's artifact, verifies its checksums and image identity, and compares the
 runtime bundle with the checked-out commit. A confirmed missing sandbox stack
@@ -26,21 +27,65 @@ or stopped sandbox instance or database skips the handoff; access failures,
 unexpected states and mismatched resources fail the check. It does not publish
 or deploy. An unregistered or offline sandbox SSM agent also skips the
 handoff; ambiguous identities and unexpected statuses remain errors.
-Any future deployment and post-deployment checks must also depend on
-the readiness result, run only after an eligible merged change, and never run
-the private provisioning or teardown commands.
+The `sandbox-deploy` and `sandbox-post-deploy-smoke` jobs depend on the same
+readiness result, run only after an eligible merged change to `develop`, and
+never run the private provisioning or teardown commands.
 The owner prepares cost estimates offline. Handoff does not calculate an
 estimate or authorize deployment. Verify costs, usage and eligibility, and
-obtain the required approvals separately. The future deployment job must
-depend on successful handoff and its separately verified prerequisites.
+obtain the required approvals separately.
+
+## Deployment pipeline (`sandbox-deploy` job)
+
+After `sandbox-handoff` passes and `sandbox-discovery` confirms the sandbox is
+ready, `sandbox-deploy` runs in a protected `sandbox-deploy` GitHub
+Environment and requires two values the owner configures privately, never in
+this repository:
+
+- Secret `AWS_DEPLOY_ROLE_ARN` — a role distinct from the read-only discovery
+  role, scoped only to: pushing to the `khatavani-api-sandbox` ECR repository,
+  and `ssm:SendCommand` / `ssm:GetCommandInvocation` restricted to the sandbox
+  instance and the deployment document named below. It must not have
+  migration/database access; the sandbox CD identity does not need it.
+- Variable `SANDBOX_DEPLOY_DOCUMENT_NAME` — the name of a privately maintained
+  SSM document that performs the actual release on the instance (extracting
+  the runtime bundle, applying runtime configuration, and starting the
+  updated Compose stack). That document and the trusted, instance-side runner
+  it invokes are maintained and verified privately; they are out of scope for
+  this public repository and are not implemented here.
+
+The job re-verifies the tested artifact's checksums and image identity
+(independent of the earlier handoff job), re-discovers the sandbox target
+using the read-only role, publishes the verified image to ECR using
+`scripts/sandbox_image_publish.py` under the deploy role, and sends exactly
+one SSM command to the verified instance with the published image digest as
+its only parameter. It masks the repository URI, instance ID, image digest,
+and SSM command ID so they are not written to the public workflow log, and
+removes both short-lived OIDC tokens and the private discovery output on
+every outcome. It fails closed if the SSM command reports failure,
+cancellation, or does not reach `Success` within the timeout; it does not
+retry or infer success.
+This job never runs database migrations or schema setup — per the current
+sandbox scope, migrations are not part of this CD pipeline. It also never
+invokes `aws:up` or `aws:down`.
+
+## Post-deployment checks (`sandbox-post-deploy-smoke` job)
+
+After `sandbox-deploy` succeeds, `sandbox-post-deploy-smoke` runs
+`scripts/sandbox_smoke.py` from the GitHub-hosted runner with no AWS
+credentials, checking the viewer and direct-origin HTTPS endpoints described
+below. This closes the previously open item connecting the smoke script to
+the workflow. Neither job has been executed against live infrastructure: the
+deploy role, SSM document, and protected environment must be configured by
+the owner before the first real run.
+
 The sandbox image publisher validates the artifact, commit label, assumed
 sandbox role and returned ECR digest. Before loading or pushing an image, it
 requires `iam:GetRole` for the expected role and checks its full ARN and unique
 role ID against the active STS session. This identifies the role but does not
 verify its effective permissions, trust policy, or indirect instance access.
-It is not yet connected to a deployment
-workflow; do not invoke it without verified resource ownership and the
-protected deployment approval.
+It is invoked by the `sandbox-deploy` job described above under the separately
+configured deploy role; do not invoke it without verified resource ownership
+and the protected deployment approval.
 Parameter Store must supply the
 database and administrator credentials privately. The Keycloak JDBC URL must
 target a separate `keycloak` schema in the sandbox database. The database
@@ -160,11 +205,12 @@ be verified after deployment. PowerSync is deferred and is not included.
 an approved deployment, plus a direct origin check using the origin hostname
 for TLS and the API hostname as the forwarded HTTP Host. It verifies API health
 and OpenAPI, Keycloak discovery and issuer, unauthenticated API rejection,
-blocked administration routes, and the existing Pages route over HTTPS. It does
-not deploy or verify database contents,
+blocked administration routes on both viewer and direct origin, and the existing
+Pages route over HTTPS. It does not deploy or verify database contents,
 authenticated login, CloudFront's actual origin connection, origin identity,
 resource capacity, or backup and restore. The direct check requires network
 access to the origin and uses the host's default TLS trust store. The check
 refuses OpenSSL trust/configuration environment overrides; the host and its
 trust store must still be protected from untrusted modification.
-It is not connected to the workflow yet.
+It runs automatically as the `sandbox-post-deploy-smoke` job after a
+successful `sandbox-deploy`.

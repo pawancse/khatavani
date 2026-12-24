@@ -28,6 +28,10 @@ def responses():
         (smoke.API_HOST, "/auth/admin"): (404, b""),
         (smoke.API_HOST, "/auth/admin/realms"): (404, b""),
         (smoke.API_HOST, "/grafana/"): (404, b""),
+        (smoke.ORIGIN_HOST, "/api/v1/auth/me"): (401, b""),
+        (smoke.ORIGIN_HOST, "/auth/admin"): (404, b""),
+        (smoke.ORIGIN_HOST, "/auth/admin/realms"): (404, b""),
+        (smoke.ORIGIN_HOST, "/grafana/"): (404, b""),
         (smoke.DOCS_HOST, "/dev/docs/"): (200, b"<html>Khatavani</html>"),
     }
 
@@ -61,6 +65,10 @@ class SandboxSmokeTest(unittest.TestCase):
             ((smoke.API_HOST, "/auth/admin"), (302, b"")),
             ((smoke.API_HOST, "/auth/admin/realms"), (200, b"")),
             ((smoke.API_HOST, "/grafana/"), (200, b"")),
+            ((smoke.ORIGIN_HOST, "/api/v1/auth/me"), (200, b"private")),
+            ((smoke.ORIGIN_HOST, "/auth/admin"), (302, b"")),
+            ((smoke.ORIGIN_HOST, "/auth/admin/realms"), (200, b"")),
+            ((smoke.ORIGIN_HOST, "/grafana/"), (200, b"")),
             ((smoke.DOCS_HOST, "/dev/docs/"), (200, b"other site")),
         ]
         for key, value in cases:

@@ -60,7 +60,7 @@ jobs:
 
       - name: Test sandbox workflow configuration
         run: |
-          node --test scripts/sandbox-read-access.test.cjs scripts/sandbox-prerequisites.test.cjs scripts/sandbox-image-build.test.cjs scripts/sandbox-discovery.test.cjs scripts/sandbox-nginx.test.cjs scripts/coverage-tasks.test.cjs
+          node --test scripts/sandbox-read-access.test.cjs scripts/sandbox-prerequisites.test.cjs scripts/sandbox-image-build.test.cjs scripts/sandbox-discovery.test.cjs scripts/sandbox-deploy.test.cjs scripts/sandbox-nginx.test.cjs scripts/coverage-tasks.test.cjs
           python -m unittest discover -s scripts -p 'test_sandbox_*.py'
 
       - name: Run tests with coverage
@@ -382,3 +382,189 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/sandbox_bundle.py" pack --root "$GITHUB_WORKSPACE" --archive "$RUNNER_TEMP/expected-sandbox-bundle.tar.gz"
           cmp sandbox-runtime-bundle.tar.gz "$RUNNER_TEMP/expected-sandbox-bundle.tar.gz"
           python "$GITHUB_WORKSPACE/scripts/sandbox_bundle.py" extract --archive sandbox-runtime-bundle.tar.gz --sha256 "$(cut -d' ' -f1 sandbox-runtime-bundle.tar.gz.sha256)" --destination "$RUNNER_TEMP/validated-sandbox-bundle"
+
+  sandbox-deploy:
+    name: Deploy Sandbox Release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.sandbox-discovery.outputs.ready == 'true'
+    needs: [sandbox-discovery, sandbox-handoff]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: sandbox-deploy
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Require sandbox deploy configuration
+        env:
+          SANDBOX_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          SANDBOX_DEPLOY_DOCUMENT_NAME: ${{ vars.SANDBOX_DEPLOY_DOCUMENT_NAME }}
+        run: |
+          if [ -z "$SANDBOX_DEPLOY_ROLE_ARN" ] || [ -z "$SANDBOX_DEPLOY_DOCUMENT_NAME" ]; then
+            echo "::error::Configure the sandbox deploy role and the private deployment document name in the protected sandbox-deploy environment."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: infra/aws/package-lock.json
+      - name: Install CDK dependencies
+        run: npm ci --prefix infra/aws
+
+      - name: Download this run's tested artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sandbox-api-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sandbox-deploy
+
+      - name: Re-verify tested artifact checksums and identity
+        working-directory: ${{ runner.temp }}/sandbox-deploy
+        run: |
+          set -eu
+          sha256sum --check sandbox-api-image.tar.gz.sha256 sandbox-runtime-bundle.tar.gz.sha256
+          docker image load --input sandbox-api-image.tar.gz
+          image="khatavani-api:$GITHUB_SHA"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$(cat sandbox-api-image.id)"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
+
+      - name: Request short-lived GitHub OIDC token (read)
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-deploy-read-oidc-token
+        with:
+          script: |
+            const fs = require('node:fs/promises');
+            const token = await core.getIDToken('sts.amazonaws.com');
+            await fs.writeFile(process.env.AWS_WEB_IDENTITY_TOKEN_FILE, token, {
+              mode: 0o600,
+              flag: 'wx',
+            });
+
+      - name: Discover the verified sandbox target privately
+        env:
+          SANDBOX_READ_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
+          AWS_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
+          AWS_ROLE_SESSION_NAME: sandbox-deploy-discovery
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-deploy-read-oidc-token
+          AWS_DEFAULT_REGION: us-east-2
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_CONFIG_FILE: /dev/null
+          AWS_SHARED_CREDENTIALS_FILE: /dev/null
+        run: |
+          set -eu
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE
+          unset AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI
+          unset AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
+          npm --silent --prefix infra/aws run sandbox:preflight -- --output "$RUNNER_TEMP/sandbox-resources.json"
+
+      - name: Remove read OIDC token
+        if: always()
+        env:
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-deploy-read-oidc-token
+        run: rm -f -- "$AWS_WEB_IDENTITY_TOKEN_FILE"
+
+      - name: Request short-lived GitHub OIDC token (deploy)
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-deploy-write-oidc-token
+        with:
+          script: |
+            const fs = require('node:fs/promises');
+            const token = await core.getIDToken('sts.amazonaws.com');
+            await fs.writeFile(process.env.AWS_WEB_IDENTITY_TOKEN_FILE, token, {
+              mode: 0o600,
+              flag: 'wx',
+            });
+
+      - name: Publish the verified tested image
+        working-directory: ${{ runner.temp }}/sandbox-deploy
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          AWS_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          AWS_ROLE_SESSION_NAME: sandbox-deploy-publish
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-deploy-write-oidc-token
+          AWS_DEFAULT_REGION: us-east-2
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_CONFIG_FILE: /dev/null
+          AWS_SHARED_CREDENTIALS_FILE: /dev/null
+        run: |
+          set -eu
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE
+          unset AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI
+          unset AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
+          repository="$(python "$GITHUB_WORKSPACE/scripts/sandbox_json_field.py" "$RUNNER_TEMP/sandbox-resources.json" repositoryUri)"
+          echo "::add-mask::$repository"
+          python "$GITHUB_WORKSPACE/scripts/sandbox_image_publish.py" \
+            --role "$AWS_DEPLOY_ROLE_ARN" --repository "$repository" --commit "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
+            --archive sandbox-api-image.tar.gz --checksum sandbox-api-image.tar.gz.sha256 \
+            --image-id sandbox-api-image.id --output "$RUNNER_TEMP/sandbox-published-image.txt"
+
+      - name: Trigger the private trusted runner
+        env:
+          SANDBOX_DEPLOY_DOCUMENT_NAME: ${{ vars.SANDBOX_DEPLOY_DOCUMENT_NAME }}
+          AWS_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          AWS_ROLE_SESSION_NAME: sandbox-deploy-release
+          AWS_WEB_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/sandbox-deploy-write-oidc-token
+          AWS_DEFAULT_REGION: us-east-2
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_CONFIG_FILE: /dev/null
+          AWS_SHARED_CREDENTIALS_FILE: /dev/null
+        run: |
+          set -eu
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE
+          unset AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI
+          unset AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
+          instance_id="$(python "$GITHUB_WORKSPACE/scripts/sandbox_json_field.py" "$RUNNER_TEMP/sandbox-resources.json" instanceId)"
+          digest_ref="$(cat "$RUNNER_TEMP/sandbox-published-image.txt")"
+          echo "::add-mask::$instance_id"
+          echo "::add-mask::$digest_ref"
+          command_id="$(aws ssm send-command \
+            --instance-ids "$instance_id" \
+            --document-name "$SANDBOX_DEPLOY_DOCUMENT_NAME" \
+            --parameters "imageDigest=$digest_ref" \
+            --comment "khatavani-sandbox-${GITHUB_SHA}" \
+            --region us-east-2 --output text --no-cli-pager --query 'Command.CommandId')"
+          echo "::add-mask::$command_id"
+          status=InProgress
+          for _ in $(seq 1 60); do
+            status="$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance_id" --region us-east-2 --output text --query Status 2>/dev/null || echo Pending)"
+            case "$status" in
+              Success) break ;;
+              Failed|Cancelled|TimedOut|Cancelling)
+                echo "::error::The private trusted runner reported deployment failure; inspect the SSM command output privately."
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
+          if [ "$status" != Success ]; then
+            echo "::error::The private trusted runner did not confirm deployment within the timeout."
+            exit 1
+          fi
+
+      - name: Remove deploy credentials and private discovery output
+        if: always()
+        run: |
+          rm -f -- "$RUNNER_TEMP/sandbox-deploy-read-oidc-token" "$RUNNER_TEMP/sandbox-deploy-write-oidc-token"
+          rm -f -- "$RUNNER_TEMP/sandbox-resources.json" "$RUNNER_TEMP/sandbox-published-image.txt"
+
+  sandbox-post-deploy-smoke:
+    name: Sandbox Post-Deployment Smoke Test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.sandbox-discovery.outputs.ready == 'true'
+    needs: [sandbox-discovery, sandbox-deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Run sandbox smoke checks
+        run: python scripts/sandbox_smoke.py

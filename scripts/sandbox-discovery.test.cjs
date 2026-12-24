@@ -36,7 +36,9 @@ test('OIDC token uses a single temporary path and is always removed', () => {
 
 test('handoff validates this run\'s artifact after protected discovery without deploying', () => {
   assert.ok(discoveryStart >= 0 && handoffStart > discoveryStart);
-  const handoff = workflow.slice(handoffStart);
+  const deployStart = workflow.indexOf('\n  sandbox-deploy:');
+  assert.ok(deployStart > handoffStart);
+  const handoff = workflow.slice(handoffStart, deployStart);
   assert.match(handoff, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/develop'/);
   assert.match(handoff, /needs: \[build, sandbox-discovery, sandbox-image, sandbox-attest\]/);
   assert.match(handoff, /needs\.sandbox-discovery\.outputs\.ready == 'true'/);

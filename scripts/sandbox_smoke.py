@@ -30,8 +30,11 @@ def fetch(host, path, *, host_header=None):
         connection.close()
 
 
-def check_status(fetch_response, label, host, path, expected):
-    status, body = fetch_response(host, path)
+def check_status(fetch_response, label, host, path, expected, *, host_header=None):
+    if host_header is None:
+        status, body = fetch_response(host, path)
+    else:
+        status, body = fetch_response(host, path, host_header=host_header)
     if status != expected:
         raise ValueError(f"{label} returned an unexpected HTTP status.")
     return body
@@ -53,8 +56,8 @@ def smoke(fetch_response=fetch):
         raise ValueError("API health did not report healthy.")
 
     origin_health = check_status(
-        lambda host, path: fetch_response(host, path, host_header=API_HOST),
-        "Origin health", ORIGIN_HOST, "/api/v1/health", 200,
+        fetch_response, "Origin health", ORIGIN_HOST, "/api/v1/health", 200,
+        host_header=API_HOST,
     )
     if json_object(origin_health, "Origin health").get("status") != "ok":
         raise ValueError("Origin health did not report healthy.")
@@ -71,10 +74,15 @@ def smoke(fetch_response=fetch):
     if not isinstance(info, dict) or info.get("title") != "Khatavani API":
         raise ValueError("OpenAPI did not identify the sandbox API.")
 
-    check_status(fetch_response, "Unauthenticated API", API_HOST, "/api/v1/auth/me", 401)
-    check_status(fetch_response, "Keycloak administration", API_HOST, "/auth/admin", 404)
-    check_status(fetch_response, "Keycloak administration", API_HOST, "/auth/admin/realms", 404)
-    check_status(fetch_response, "Grafana exposure", API_HOST, "/grafana/", 404)
+    for host, host_header in ((API_HOST, None), (ORIGIN_HOST, API_HOST)):
+        checks = (
+            ("Unauthenticated API", "/api/v1/auth/me", 401),
+            ("Keycloak administration", "/auth/admin", 404),
+            ("Keycloak administration", "/auth/admin/realms", 404),
+            ("Grafana exposure", "/grafana/", 404),
+        )
+        for label, path, status in checks:
+            check_status(fetch_response, label, host, path, status, host_header=host_header)
     docs = check_status(fetch_response, "GitHub Pages", DOCS_HOST, "/dev/docs/", 200)
     if b"Khatavani" not in docs:
         raise ValueError("GitHub Pages did not return the expected documentation.")
