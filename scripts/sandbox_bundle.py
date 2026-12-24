@@ -21,6 +21,7 @@ FILES = (
     "scripts/sandbox_certificate.py",
     "scripts/sandbox_cert_renewal.py",
     "scripts/sandbox_database.py",
+    "scripts/sandbox_origin_dns.py",
     "scripts/sandbox_runtime_config.py",
 )
 MAX_FILE_BYTES = 1024 * 1024

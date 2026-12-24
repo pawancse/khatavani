@@ -76,6 +76,13 @@ ownership and the sandbox instance, ensure port 80 is available without
 stopping existing services, manage the ACME account and certificate files
 privately, and validate the resulting trusted certificate before use.
 
+The bundled `sandbox_origin_dns.py` can check that the host resolver returns
+only the independently verified sandbox instance's public IPv4 address for
+the origin hostname. Supply that address privately as `{"publicIp":"..."}` on
+standard input; do not log it. This is not authoritative DNS verification and
+does not prove public ACME reachability, resource ownership or approval. The
+future runner must independently verify those prerequisites before issuance.
+
 The bundled `sandbox_certificate.py` checks that an origin certificate chains
 to the host's default trust store, matches the origin hostname and its private
 key, and has at least seven days remaining. It invokes OpenSSL without logging
