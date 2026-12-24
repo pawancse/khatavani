@@ -14,6 +14,7 @@ from test_sandbox_runtime_config import ENDPOINT, VALUES, payload
 REPOSITORY = "123456789012.dkr.ecr.us-east-2.amazonaws.com/khatavani-api-sandbox"
 IMAGE = REPOSITORY + "@sha256:" + "a" * 64
 ADMIN_URL = VALUES["DATABASE_URL"].replace("synthetic:secret@", "sandbox_admin:admin-secret@")
+MIGRATION_URL = VALUES["DATABASE_URL"].replace("synthetic:secret@", "migrator:" + "c" * 48 + "@")
 
 
 def bootstrap_payload():
@@ -34,13 +35,16 @@ class SandboxDatabaseTest(unittest.TestCase):
             ca.write_text("synthetic")
             with patch.dict(os.environ, {"DOCKER_HOST": "tcp://untrusted", "AWS_SECRET_ACCESS_KEY": "private"}), \
                     patch.object(database.subprocess, "run", return_value=response) as run:
-                database.bootstrap_database(bootstrap_payload(), ENDPOINT, 5432, ADMIN_URL, REPOSITORY, IMAGE, ca)
+                database.bootstrap_database(bootstrap_payload(), ENDPOINT, 5432, ADMIN_URL, MIGRATION_URL, REPOSITORY, IMAGE, ca)
         run.assert_called_once()
         command = run.call_args.args[0]
         self.assertEqual(command[:3], ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"])
         sql = run.call_args.kwargs["input"].decode()
         self.assertIn('CREATE ROLE "synthetic" LOGIN', sql)
         self.assertIn('CREATE ROLE "keycloak_synthetic" LOGIN', sql)
+        self.assertIn('CREATE ROLE "migrator" LOGIN', sql)
+        self.assertIn('GRANT CREATE ON DATABASE khatavani TO "migrator"', sql)
+        self.assertNotIn('GRANT USAGE, CREATE ON SCHEMA public TO "synthetic"', sql)
         self.assertIn('CREATE SCHEMA keycloak AUTHORIZATION "keycloak_synthetic"', sql)
         self.assertIn("Sandbox database is not fresh", sql)
         self.assertIn("Sandbox database roles already exist", sql)
@@ -76,7 +80,7 @@ class SandboxDatabaseTest(unittest.TestCase):
             for case_payload, admin_url in cases:
                 with self.subTest(admin_url=admin_url), patch.object(database.subprocess, "run") as run:
                     with self.assertRaises(ValueError):
-                        database.bootstrap_database(case_payload, ENDPOINT, 5432, admin_url, REPOSITORY, IMAGE, ca)
+                        database.bootstrap_database(case_payload, ENDPOINT, 5432, admin_url, MIGRATION_URL, REPOSITORY, IMAGE, ca)
                     run.assert_not_called()
 
     def test_bootstrap_failure_and_timeout_require_private_investigation(self):
@@ -91,7 +95,7 @@ class SandboxDatabaseTest(unittest.TestCase):
                 run_args = {"side_effect": error} if isinstance(error, Exception) else {"return_value": error}
                 with self.subTest(error=type(error).__name__), patch.object(database.subprocess, "run", **run_args):
                     with self.assertRaises(ValueError) as caught:
-                        database.bootstrap_database(bootstrap_payload(), ENDPOINT, 5432, ADMIN_URL, REPOSITORY, IMAGE, ca)
+                        database.bootstrap_database(bootstrap_payload(), ENDPOINT, 5432, ADMIN_URL, MIGRATION_URL, REPOSITORY, IMAGE, ca)
                     self.assertNotIn("private details", str(caught.exception))
 
     def test_runs_schema_setup_then_migrations_with_private_verified_connections(self):
@@ -100,10 +104,10 @@ class SandboxDatabaseTest(unittest.TestCase):
             ca = Path(directory) / "ca.pem"
             ca.write_text("synthetic")
             with patch.object(database.subprocess, "run", return_value=response) as run:
-                database.prepare_database(payload(), ENDPOINT, 5432, REPOSITORY, IMAGE, ca)
+                database.prepare_database(payload(), ENDPOINT, 5432, MIGRATION_URL, REPOSITORY, IMAGE, ca)
 
-            self.assertEqual(run.call_count, 2)
-            schema, migration = run.call_args_list
+            self.assertEqual(run.call_count, 3)
+            schema, migration, grants = run.call_args_list
             command = schema.args[0]
             self.assertIn(IMAGE, command)
             self.assertIn("--env", command)
@@ -116,10 +120,13 @@ class SandboxDatabaseTest(unittest.TestCase):
             self.assertEqual(unquote(connection.password), VALUES["KEYCLOAK_DB_PASSWORD"])
             self.assertEqual(connection.hostname, ENDPOINT)
             self.assertEqual(parse_qs(connection.query)["sslaccept"], ["strict"])
-            self.assertEqual(migration.kwargs["env"]["DATABASE_URL"], VALUES["DATABASE_URL"])
+            self.assertEqual(migration.kwargs["env"]["DATABASE_URL"], MIGRATION_URL)
             self.assertEqual(migration.args[0][-4:], [
                 "migrate", "deploy", "--schema", "services/api/prisma/schema.prisma",
             ])
+            self.assertEqual(grants.kwargs["env"]["DATABASE_URL"], MIGRATION_URL)
+            self.assertIn(b"_prisma_migrations", grants.kwargs["input"])
+            self.assertIn(b"not owned by the migration role", grants.kwargs["input"])
 
     def test_rejects_unverified_targets_before_running_containers(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -142,7 +149,7 @@ class SandboxDatabaseTest(unittest.TestCase):
             for case_payload, repository, image, cert in cases:
                 with self.subTest(image=image, cert=cert), patch.object(database.subprocess, "run") as run:
                     with self.assertRaises((ValueError, OSError)):
-                        database.prepare_database(case_payload, ENDPOINT, 5432, repository, image, cert)
+                        database.prepare_database(case_payload, ENDPOINT, 5432, MIGRATION_URL, repository, image, cert)
                     run.assert_not_called()
 
     def test_stops_on_schema_failure_and_redacts_command_output(self):
@@ -152,7 +159,7 @@ class SandboxDatabaseTest(unittest.TestCase):
             ca.write_text("synthetic")
             with patch.object(database.subprocess, "run", return_value=result) as run:
                 with self.assertRaisesRegex(ValueError, "Sandbox Keycloak schema setup failed") as error:
-                    database.prepare_database(payload(), ENDPOINT, 5432, REPOSITORY, IMAGE, ca)
+                    database.prepare_database(payload(), ENDPOINT, 5432, MIGRATION_URL, REPOSITORY, IMAGE, ca)
             self.assertEqual(
                 str(error.exception),
                 "Sandbox Keycloak schema setup failed; inspect the target privately.",
@@ -165,7 +172,7 @@ class SandboxDatabaseTest(unittest.TestCase):
             ca.write_text("synthetic")
             with patch.object(database.subprocess, "run", side_effect=subprocess.TimeoutExpired("docker", 900)):
                 with self.assertRaisesRegex(ValueError, "may still be running"):
-                    database.prepare_database(payload(), ENDPOINT, 5432, REPOSITORY, IMAGE, ca)
+                    database.prepare_database(payload(), ENDPOINT, 5432, MIGRATION_URL, REPOSITORY, IMAGE, ca)
 
     def test_reports_migration_failure_separately(self):
         responses = [
@@ -177,7 +184,33 @@ class SandboxDatabaseTest(unittest.TestCase):
             ca.write_text("synthetic")
             with patch.object(database.subprocess, "run", side_effect=responses):
                 with self.assertRaisesRegex(ValueError, "Sandbox Prisma migration failed") as error:
-                    database.prepare_database(payload(), ENDPOINT, 5432, REPOSITORY, IMAGE, ca)
+                    database.prepare_database(payload(), ENDPOINT, 5432, MIGRATION_URL, REPOSITORY, IMAGE, ca)
+            self.assertNotIn("private details", str(error.exception))
+
+    def test_rejects_migration_user_shared_with_runtime_or_keycloak(self):
+        keycloak_url = VALUES["DATABASE_URL"].replace("synthetic:secret@", "keycloak_synthetic:secret@")
+        for migration_url in (VALUES["DATABASE_URL"], keycloak_url, MIGRATION_URL.replace(ENDPOINT, "other.test")):
+            with self.subTest(migration_url=migration_url), patch.object(database.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    database.prepare_database(payload(), ENDPOINT, 5432, migration_url, REPOSITORY, IMAGE, "unused")
+                run.assert_not_called()
+        with patch.object(database.subprocess, "run") as run:
+            with self.assertRaises(ValueError):
+                database.bootstrap_database(bootstrap_payload(), ENDPOINT, 5432, MIGRATION_URL, MIGRATION_URL, REPOSITORY, IMAGE, "unused")
+            run.assert_not_called()
+
+    def test_reports_grant_failure_without_exposing_output(self):
+        responses = [
+            subprocess.CompletedProcess([], 0, b"", b""),
+            subprocess.CompletedProcess([], 0, b"", b""),
+            subprocess.CompletedProcess([], 1, b"", b"private details"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            ca = Path(directory) / "ca.pem"
+            ca.write_text("synthetic")
+            with patch.object(database.subprocess, "run", side_effect=responses):
+                with self.assertRaisesRegex(ValueError, "Sandbox API database grants failed") as error:
+                    database.prepare_database(payload(), ENDPOINT, 5432, MIGRATION_URL, REPOSITORY, IMAGE, ca)
             self.assertNotIn("private details", str(error.exception))
 
 

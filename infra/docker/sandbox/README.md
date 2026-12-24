@@ -27,8 +27,11 @@ database and administrator credentials privately. The Keycloak JDBC URL must
 target a separate `keycloak` schema in the sandbox database. The database
 preparation component is designed to create that schema using the configured
 Keycloak DB user, reject an existing schema owned by another user, and apply
-committed Prisma migrations using the immutable API image. Container-level
-validation has not run locally. If the schema has not already been created,
+committed Prisma migrations with a separate migration-only database login using
+the immutable API image. After each successful migration, it grants the API
+login access to migration-owned public application tables and sequences, but
+not the Prisma migration history table. It rejects public relations owned by
+another role. Container-level validation has not run locally. If the schema has not already been created,
 the Keycloak DB user needs permission to create it; credentials and privileges
 must be configured privately. The component is not connected to a deployment
 runner. It requires independently verified synthetic resources, a trusted RDS
@@ -37,18 +40,25 @@ for data-loss risk before execution. Neither database setup nor migrations are
 performed by Compose. A timeout does not prove that the database command has
 stopped; investigate its state before retrying. Do not automatically reverse
 migrations.
-An initial-role bootstrap component can instead create separate API and
-Keycloak login roles and a Keycloak-owned schema in one transaction on a
+An initial-role bootstrap component can instead create separate API,
+Keycloak and migration login roles and a Keycloak-owned schema in one transaction on a
 fresh database. It refuses existing target roles, a Keycloak schema or public
 relations and does not reset existing passwords. Role passwords must be
 32-128 URL-safe alphanumeric, underscore or hyphen characters, generated
 privately with a cryptographically secure random generator. Its administrator connection
 must use a separately verified sandbox database and a distinct privileged
-user. The component is not connected to a runner; independently verify the
+user. The migration login has database and public-schema CREATE privileges;
+the API login does not. Keep the migration credential out of application
+containers and runtime configuration, and deliver it only to the migration
+step through a separately protected private channel. Secure provisioning and
+rotation for this additional credential are not yet implemented. The component
+is not connected to a runner; independently verify the
 target, exclusively synthetic scope, credentials, permissions and migration
 safety before any approved execution. A failure or timeout must be reconciled
-before retrying. It must not be used to adopt or modify existing databases.
-Both database connections require verified TLS and an explicitly supplied,
+before retrying. A migration failure may leave partial changes; a grant
+failure after a successful migration also blocks deployment until reconciled.
+It must not be used to adopt or modify existing databases.
+All database connections require verified TLS and an explicitly supplied,
 trusted RDS CA bundle mounted read-only into the API and Keycloak containers.
 The configuration validator accepts only SecureString parameters named
 `DATABASE_URL`, `KEYCLOAK_DB_URL`, `KEYCLOAK_DB_USERNAME`,
