@@ -179,7 +179,9 @@ export function estimate(template: unknown, hours: number): CostReport {
       unknownCosts.add('Backup storage, RDS CPU surplus credits, and transfer.');
     } else if (unpricedTypes.has(type)) {
       unknownCosts.add(`${type}: usage-dependent charges are not included.`);
-    } else if (!nonbillableTypes.has(type) && !type.startsWith('Custom::')) {
+    } else if (type.startsWith('Custom::')) {
+      unknownCosts.add(`${type}: custom resource effects and charges are not included.`);
+    } else if (!nonbillableTypes.has(type)) {
       throw new Error(`Unsupported resource type: ${type}.`);
     }
   }
@@ -222,6 +224,28 @@ export function microusd(value: string): bigint {
     throw new Error('USD amount must have at most six decimal places.');
   }
   return BigInt(whole) * 1000000n + BigInt(fraction.padEnd(6, '0'));
+}
+
+export function deploymentEstimate(
+  template: unknown,
+  monthlyUsageUsd: string,
+): { report: CostReport; usageMicrousd: string; totalMicrousd: string; belowThreshold: boolean } {
+  const resources = Object.values(record(record(template)['Resources'])).map(record);
+  if (
+    resources.filter((resource) => resource['Type'] === 'AWS::EC2::Instance').length !== 1 ||
+    resources.filter((resource) => resource['Type'] === 'AWS::RDS::DBInstance').length !== 1
+  ) {
+    throw new Error('Sandbox deployment estimate requires exactly one EC2 instance and one RDS instance.');
+  }
+  const report = estimate(template, 730);
+  const usage = microusd(monthlyUsageUsd);
+  const total = BigInt(report.baselineMicrousd) + usage;
+  return {
+    report,
+    usageMicrousd: usage.toString(),
+    totalMicrousd: total.toString(),
+    belowThreshold: total < 50000000n,
+  };
 }
 
 export function runway(report: CostReport, balanceUsd: string, dailyHours: number): string {

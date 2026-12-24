@@ -15,26 +15,16 @@ function buildTemplate(): Template {
 
 describe('SandboxEdgeStack', () => {
   const template = buildTemplate();
-  const appPaths = ['/api', '/api/*', '/auth', '/auth/*', '/sync', '/sync/*'];
-
-  it('retains the shared distribution and routes both origins over HTTPS', () => {
+  it('retains an API-only distribution with HTTPS to the sandbox origin', () => {
     template.resourceCountIs('AWS::CloudFront::Distribution', 1);
     template.hasResource('AWS::CloudFront::Distribution', {
       DeletionPolicy: 'Retain',
       UpdateReplacePolicy: 'Retain',
       Properties: {
         DistributionConfig: Match.objectLike({
-          Aliases: ['sandbox.khatavani.in'],
+          Aliases: ['api.sandbox.khatavani.in'],
           Enabled: true,
-          Origins: Match.arrayWith([
-            Match.objectLike({
-              Id: 'github-pages',
-              DomainName: 'pawancse.github.io',
-              CustomOriginConfig: Match.objectLike({
-                OriginProtocolPolicy: 'https-only',
-                OriginSSLProtocols: ['TLSv1.2'],
-              }),
-            }),
+          Origins: Match.arrayEquals([
             Match.objectLike({
               Id: 'sandbox-application',
               DomainName: 'origin.sandbox.khatavani.in',
@@ -45,10 +35,12 @@ describe('SandboxEdgeStack', () => {
             }),
           ]),
           DefaultCacheBehavior: Match.objectLike({
-            TargetOriginId: 'github-pages',
+            TargetOriginId: 'sandbox-application',
             ViewerProtocolPolicy: 'redirect-to-https',
-            AllowedMethods: ['GET', 'HEAD'],
-            OriginRequestPolicyId: { Ref: Match.anyValue() },
+            AllowedMethods: ['GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'POST', 'DELETE'],
+            CachePolicyId: cloudfront.CachePolicy.CACHING_DISABLED.cachePolicyId,
+            OriginRequestPolicyId:
+              cloudfront.OriginRequestPolicy.ALL_VIEWER.originRequestPolicyId,
           }),
           ViewerCertificate: Match.objectLike({
             AcmCertificateArn: { Ref: 'CertificateArn' },
@@ -59,42 +51,9 @@ describe('SandboxEdgeStack', () => {
     });
   });
 
-  it('does not forward viewer credentials or query strings to GitHub Pages', () => {
-    template.resourceCountIs('AWS::CloudFront::OriginRequestPolicy', 1);
-    template.hasResource('AWS::CloudFront::OriginRequestPolicy', {
-      DeletionPolicy: 'Retain',
-      UpdateReplacePolicy: 'Retain',
-      Properties: {
-        OriginRequestPolicyConfig: Match.objectLike({
-          HeadersConfig: {
-            HeaderBehavior: 'whitelist',
-            Headers: ['Host'],
-          },
-          CookiesConfig: { CookieBehavior: 'none' },
-          QueryStringsConfig: { QueryStringBehavior: 'none' },
-        }),
-      },
-    });
-  });
-
-  it('routes only application paths without caching authenticated responses', () => {
-    template.hasResourceProperties('AWS::CloudFront::Distribution', {
-      DistributionConfig: {
-        CacheBehaviors: Match.arrayEquals(
-          appPaths.map((path) =>
-            Match.objectLike({
-              PathPattern: path,
-              TargetOriginId: 'sandbox-application',
-              ViewerProtocolPolicy: 'redirect-to-https',
-              CachePolicyId: cloudfront.CachePolicy.CACHING_DISABLED.cachePolicyId,
-              OriginRequestPolicyId:
-                cloudfront.OriginRequestPolicy.ALL_VIEWER.originRequestPolicyId,
-              AllowedMethods: ['GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'POST', 'DELETE'],
-            }),
-          ),
-        ),
-      },
-    });
+  it('does not create DNS or route GitHub Pages through the API distribution', () => {
+    template.resourceCountIs('AWS::CloudFront::OriginRequestPolicy', 0);
+    template.resourceCountIs('AWS::Route53::RecordSet', 0);
   });
 
   it('requires an explicitly supplied us-east-1 ACM certificate', () => {
@@ -104,7 +63,6 @@ describe('SandboxEdgeStack', () => {
       AllowedPattern:
         '^arn:aws:acm:us-east-1:[0-9]{12}:certificate/[a-fA-F0-9-]{36}$',
     });
-    template.resourceCountIs('AWS::Route53::RecordSet', 0);
     template.resourceCountIs('AWS::CertificateManager::Certificate', 0);
   });
 });

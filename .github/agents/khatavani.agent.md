@@ -43,11 +43,31 @@ Apply the relevant role's responsibilities and closeout requirements from
   gate below.
   Sandbox AWS workflows use the protected `sandbox` GitHub environment,
   restricted to `develop`, with short-lived, least-privilege OIDC roles.
-  Use a persistent shared CloudFront distribution for the sandbox hostname;
-  validate HTTPS and routing after each successful `develop` deployment build.
+  For owner-operated sandbox deployment steps, use the operator's privately
+  selected AWS profile and target only independently verified existing
+  sandbox resources. Do not commit profile names or credentials, substitute
+  long-lived credentials for the workflow role, or bypass approval gates.
+  The owner prepares deployment estimates offline and monitors the AWS bill;
+  neither monitoring nor an estimate replaces required approvals.
+  A scoped SSM document alone does not constrain a deployment identity if it
+  executes scripts or configuration that identity can replace. Require an
+  independent trust check for executable deployment content before running it.
+  Skip sandbox CD when discovery confirms infrastructure is unavailable;
+  fail on denied reads, ambiguous identities, or unexpected states.
+  Target `api.sandbox.khatavani.in` through a persistent API-only CloudFront
+  distribution; preserve the direct `sandbox.khatavani.in` Pages route.
+  The edge forwards the viewer Host and all paths without caching; the
+  sandbox origin must serve a trusted certificate matching either the origin
+  domain or forwarded viewer Host and explicitly restrict public routes. Do
+  not expose Grafana through the origin.
+  The prepared sandbox certificate validator requires the origin hostname
+  specifically, even though CloudFront also permits the forwarded viewer Host.
+  Validate HTTPS and routing after each successful `develop` deployment build.
   Pull requests run offline checks only. Sandbox teardown must not remove the
   shared distribution or GitHub Pages; shared routing and DNS changes require
   separate approval.
+  The legacy shared-host deployment is disabled; do not restore it without
+  separate environment, access, cost, and deployment approval.
 - **QA:** tests and performance scripts; add focused coverage, run relevant
   checks, and report exact results.
 - **Docs:** maintain the VitePress site in `apps/docs/`, source ADRs from
@@ -100,6 +120,9 @@ for decisions that require their approval, including legal/accounting sign-off,
 breaking API versioning, and data-loss risks. When asking, give the necessary
 context, concrete options, trade-offs, and a recommended default; do not ask
 the same question twice.
+
+Ask for explicit owner approval before adding any backup or infrastructure,
+including urgent or seemingly essential additions; never skip this gate.
 
 Before any cost-impacting AWS write or deployment, inspect available account
 usage and free-tier eligibility, present the proposed resources, region, costs,

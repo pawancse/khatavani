@@ -199,14 +199,20 @@ npm ci
 )
 ```
 
-The template routes the existing GitHub Pages site and the sandbox API, auth,
-and sync paths through one persistent CloudFront distribution. It forwards the
-viewer host, but not viewer credentials or query strings, to Pages and disables
-caching for application paths. The shared distribution and its Pages request
-policy are retained on stack deletion.
-Grafana is not exposed by this edge template.
+The template creates one API-only distribution for
+`api.sandbox.khatavani.in`, with caching disabled and HTTPS required for its
+application origin. It does not configure or proxy GitHub Pages; preserve the
+existing direct Pages hostname and DNS. Sandbox teardown must not remove the
+persistent distribution. The distribution forwards all paths to the origin;
+the sandbox origin must not expose Grafana publicly. The owner approved a
+bounded sandbox scope; verify its private approval, certificate, DNS and origin
+routing before deployment. CloudFront forwards the viewer Host header. The
+origin's trusted TLS certificate must match either
+`origin.sandbox.khatavani.in` or `api.sandbox.khatavani.in`, and its virtual
+host must support the latter. Verify origin TLS and forwarding before cutover.
+Scope changes require renewed approval.
 
-The stack requires an existing sandbox-hostname ACM certificate in `us-east-1`.
+The stack requires an existing API-hostname ACM certificate in `us-east-1`.
 It does not create the certificate, DNS records, application origin, deployment
 pipeline, or per-build smoke tests. It uses asset-free legacy synthesis without
 the default CDK bootstrap roles; adding file or image assets fails until an asset
