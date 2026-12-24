@@ -239,6 +239,30 @@ jobs:
             packages/*/dist/
           retention-days: 1
 
+  sandbox-attest:
+    name: Attest Tested Sandbox Artifacts
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: sandbox-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download this run's tested artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sandbox-api-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sandbox-attestation
+      - name: Attest tested image and runtime bundle
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/sandbox-attestation/sandbox-api-image.tar.gz
+            ${{ runner.temp }}/sandbox-attestation/sandbox-api-image.id
+            ${{ runner.temp }}/sandbox-attestation/sandbox-runtime-bundle.tar.gz
+
   sandbox-discovery:
     name: Discover Sandbox Infrastructure
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
@@ -314,7 +338,7 @@ jobs:
   sandbox-handoff:
     name: Verify Sandbox Deployment Handoff
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.sandbox-discovery.outputs.ready == 'true'
-    needs: [build, sandbox-discovery, sandbox-image]
+    needs: [build, sandbox-discovery, sandbox-image, sandbox-attest]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -344,6 +368,18 @@ jobs:
         with:
           name: sandbox-api-image-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/sandbox-handoff
+      - name: Verify tested artifact provenance
+        working-directory: ${{ runner.temp }}/sandbox-handoff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for artifact in sandbox-api-image.tar.gz sandbox-api-image.id sandbox-runtime-bundle.tar.gz; do
+            gh attestation verify "$artifact" --repo pawancse/khatavani \
+              --signer-workflow pawancse/khatavani/.github/workflows/ci.yml \
+              --source-ref refs/heads/develop --source-digest "$GITHUB_SHA" \
+              --deny-self-hosted-runners
+          done
       - name: Validate tested image and runtime bundle
         working-directory: ${{ runner.temp }}/sandbox-handoff
         run: |

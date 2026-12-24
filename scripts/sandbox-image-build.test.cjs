@@ -75,3 +75,20 @@ test('only a tested develop image is preserved for a later deployment', () => {
   assert.match(artifactSteps, /if-no-files-found: error/);
   assert.match(artifactSteps, /retention-days: 1/);
 });
+
+test('only tested develop artifacts receive provenance in a separate non-AWS job', () => {
+  const attestStart = workflow.indexOf('\n  sandbox-attest:');
+  const attestEnd = workflow.indexOf('\n  sandbox-discovery:', attestStart);
+  assert.ok(attestStart > end && attestEnd > attestStart);
+  const job = workflow.slice(attestStart, attestEnd);
+  assert.match(job, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/develop'/);
+  assert.match(job, /needs: sandbox-image/);
+  assert.match(job, /id-token: write/);
+  assert.match(job, /attestations: write/);
+  assert.match(job, /name: sandbox-api-image-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/);
+  assert.match(job, /actions\/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be/);
+  for (const artifact of ['sandbox-api-image.tar.gz', 'sandbox-api-image.id', 'sandbox-runtime-bundle.tar.gz']) {
+    assert.ok(job.includes(artifact));
+  }
+  assert.doesNotMatch(job, /environment: sandbox|secrets\.|configure-aws-credentials|aws\s/);
+});

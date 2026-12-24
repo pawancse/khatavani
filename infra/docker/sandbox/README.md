@@ -13,8 +13,12 @@ This artifact is not an ECR push or a deployment; a later protected deployment
 must verify and publish that same image. If the artifact expires, rerun the
 build, scans and runtime checks rather than rebuilding during deployment.
 The same artifact contains a deterministic, allowlisted runtime bundle and
-checksum. The checksum detects corruption, not provenance; the deployment
-workflow must also establish that it came from the approved CI run.
+checksum. A separate non-AWS job attests the tested image archive, image ID
+and runtime bundle on `develop` pushes. The handoff verifies their GitHub
+provenance, source commit, branch and workflow before using them. A checksum
+alone detects corruption, not provenance. The future instance-side runner
+must independently verify the approved release and artifacts before execution;
+handoff verification alone does not constrain content substituted afterward.
 After protected discovery, a read-only handoff job downloads only this CI
 run's artifact, verifies its checksums and image identity, and compares the
 runtime bundle with the checked-out commit. A confirmed missing sandbox stack
