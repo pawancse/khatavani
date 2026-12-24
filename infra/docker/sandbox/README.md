@@ -17,7 +17,12 @@ checksum. The checksum detects corruption, not provenance; the deployment
 workflow must also establish that it came from the approved CI run.
 After protected discovery, a read-only handoff job downloads only this CI
 run's artifact, verifies its checksums and image identity, and compares the
-runtime bundle with the checked-out commit. It does not publish or deploy.
+runtime bundle with the checked-out commit. A confirmed missing sandbox stack
+or stopped sandbox instance or database skips the handoff; access failures,
+unexpected states and mismatched resources fail the check. It does not publish
+or deploy. Any future deployment and post-deployment checks must also depend on
+the readiness result, run only after an eligible merged change, and never run
+the private provisioning or teardown commands.
 The sandbox image publisher validates the artifact, commit label, assumed
 sandbox role and returned ECR digest. It is not yet connected to a deployment
 workflow; do not invoke it without verified resource ownership and the

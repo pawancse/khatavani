@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -40,6 +41,18 @@ test('legacy shared-host workflow cannot push or deploy', () => {
   assert.match(legacy, /permissions: \{\}/);
   assert.match(legacy, /exit 1/);
   assert.doesNotMatch(legacy, /uses:|secrets\.|id-token: write|docker push|aws |scp|ssh/i);
+});
+
+test('legacy deploy entry point fails closed for every stage', () => {
+  for (const stage of ['sandbox', 'dev', 'prod', 'other']) {
+    const result = spawnSync('bash', [path.join(__dirname, 'deploy.sh')], {
+      encoding: 'utf8',
+      env: { ...process.env, STAGE_NAME: stage },
+    });
+    assert.equal(result.error, undefined);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /not wired|placeholder|must be sandbox/);
+  }
 });
 
 test('only a tested develop image is preserved for a later deployment', () => {

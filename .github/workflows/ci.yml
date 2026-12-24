@@ -242,10 +242,11 @@ jobs:
   sandbox-discovery:
     name: Discover Sandbox Infrastructure
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    needs: [build, sandbox-image]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: sandbox
+    outputs:
+      ready: ${{ steps.preflight.outputs.ready }}
     permissions:
       contents: read
       id-token: write
@@ -281,6 +282,7 @@ jobs:
               flag: 'wx',
             });
       - name: Check existing sandbox infrastructure
+        id: preflight
         env:
           SANDBOX_READ_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
           AWS_ROLE_ARN: ${{ secrets.AWS_READ_ROLE_ARN }}
@@ -294,7 +296,15 @@ jobs:
           unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE
           unset AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI
           unset AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
-          npm --prefix infra/aws run sandbox:preflight
+          status="$(npm --silent --prefix infra/aws run sandbox:preflight -- --status)"
+          case "$status" in
+            ready) echo "ready=true" >> "$GITHUB_OUTPUT" ;;
+            not-running)
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::Sandbox is not running; deployment handoff is skipped."
+              ;;
+            *) echo "::error::Unexpected sandbox preflight status."; exit 1 ;;
+          esac
       - name: Remove temporary OIDC token
         if: always()
         env:
@@ -303,8 +313,8 @@ jobs:
 
   sandbox-handoff:
     name: Verify Sandbox Deployment Handoff
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    needs: [sandbox-discovery, sandbox-image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.sandbox-discovery.outputs.ready == 'true'
+    needs: [build, sandbox-discovery, sandbox-image]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

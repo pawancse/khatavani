@@ -53,6 +53,50 @@ describe('sandbox discovery command', () => {
     expect(() => main()).toThrow('returned invalid JSON');
   });
 
+  it('reports a confirmed missing sandbox as not running without disclosing details', () => {
+    process.env['SANDBOX_READ_ROLE_ARN'] = 'arn:aws:iam::000000000000:role/read-role';
+    const stdout = jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    jest.mocked(spawnSync)
+      .mockReturnValueOnce({
+        pid: 1, output: [], status: 0, signal: null, stderr: '',
+        stdout: JSON.stringify({
+          Account: '000000000000',
+          Arn: 'arn:aws:sts::000000000000:assumed-role/read-role/session',
+        }),
+      })
+      .mockReturnValueOnce({
+        pid: 1, output: [], status: 1, signal: null, stdout: '',
+        stderr: 'An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id KhatavaniStack-sandbox does not exist',
+      });
+    main(['--status']);
+    expect(stdout).toHaveBeenCalledWith('not-running\n');
+  });
+
+  it('does not turn denied or malformed stack reads into a skipped deployment', () => {
+    process.env['SANDBOX_READ_ROLE_ARN'] = 'arn:aws:iam::000000000000:role/read-role';
+    for (const stderr of [
+      'An error occurred (AccessDenied) when calling the DescribeStacks operation',
+      'An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id another-stack does not exist',
+      'An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id KhatavaniStack-sandbox does not exist; permission denied',
+    ]) {
+      jest.mocked(spawnSync)
+        .mockReturnValueOnce({
+          pid: 1, output: [], status: 0, signal: null, stderr: '',
+          stdout: JSON.stringify({
+            Account: '000000000000',
+            Arn: 'arn:aws:sts::000000000000:assumed-role/read-role/session',
+          }),
+        })
+        .mockReturnValueOnce({ pid: 1, output: [], status: 1, signal: null, stdout: '', stderr });
+      expect(() => main(['--status'])).toThrow('AWS cloudformation describe-stacks failed');
+    }
+  });
+
+  it('refuses private resource output when the sandbox is not running', () => {
+    jest.spyOn(preflight, 'checkSandboxInfrastructure').mockReturnValue(null);
+    expect(() => main(['--output', 'unused'])).toThrow('no discovery output was written');
+  });
+
   it('writes verified identifiers to an exclusive private file without printing them', () => {
     const directory = mkdtempSync(join(tmpdir(), 'sandbox-discovery-test-'));
     const output = join(directory, 'resources.json');

@@ -8,12 +8,16 @@ const discoveryStart = workflow.indexOf('\n  sandbox-discovery:');
 const handoffStart = workflow.indexOf('\n  sandbox-handoff:');
 const job = workflow.slice(discoveryStart, handoffStart);
 
-test('sandbox discovery is protected and follows the build and image checks', () => {
+test('sandbox discovery is protected and checks readiness before the handoff', () => {
   assert.match(job, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/develop'/);
-  assert.match(job, /needs: \[build, sandbox-image\]/);
+  assert.doesNotMatch(job, /^\s+needs:/m);
   assert.match(job, /environment: sandbox/);
   assert.match(job, /id-token: write/);
   assert.match(job, /secrets\.AWS_READ_ROLE_ARN/);
+  assert.match(job, /sandbox:preflight -- --status/);
+  assert.match(job, /ready\) echo "ready=true"/);
+  assert.match(job, /not-running\)[\s\S]*echo "ready=false"/);
+  assert.match(job, /\*\) echo "::error::Unexpected sandbox preflight status\."; exit 1/);
   assert.doesNotMatch(
     job,
     /aws:(?:up|down)|aws\s+(?:cloudformation\s+deploy|ssm\s+send-command|ecr\s+put)/,
@@ -34,7 +38,8 @@ test('handoff validates this run\'s artifact after protected discovery without d
   assert.ok(discoveryStart >= 0 && handoffStart > discoveryStart);
   const handoff = workflow.slice(handoffStart);
   assert.match(handoff, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/develop'/);
-  assert.match(handoff, /needs: \[sandbox-discovery, sandbox-image\]/);
+  assert.match(handoff, /needs: \[build, sandbox-discovery, sandbox-image\]/);
+  assert.match(handoff, /needs\.sandbox-discovery\.outputs\.ready == 'true'/);
   assert.match(handoff, /name: sandbox-api-image-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/);
   assert.match(handoff, /sha256sum --check sandbox-api-image\.tar\.gz\.sha256 sandbox-runtime-bundle\.tar\.gz\.sha256/);
   assert.match(handoff, /docker image inspect --format '\{\{\.Id\}\}'/);

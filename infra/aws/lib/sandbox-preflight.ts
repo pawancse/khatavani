@@ -2,6 +2,8 @@ import { record, records, region, stackName, text } from './sandbox-cost';
 
 export type AwsRead = (service: string, operation: string, args: string[]) => unknown;
 
+export class SandboxStackNotFound extends Error {}
+
 export interface SandboxResources {
   readonly instanceId: string;
   readonly publicIp: string;
@@ -20,7 +22,7 @@ function unique(values: Record<string, unknown>[], message: string): Record<stri
 export function checkSandboxInfrastructure(
   read: AwsRead,
   expectedRole: string,
-): SandboxResources {
+): SandboxResources | null {
   const match =
     /^arn:aws:iam::(\d{12}):role\/(?:[A-Za-z0-9+=,.@_-]+\/)*([A-Za-z0-9+=,.@_-]+)$/.exec(
       expectedRole,
@@ -37,7 +39,13 @@ export function checkSandboxInfrastructure(
     throw new Error('AWS identity does not match the sandbox read role.');
   }
 
-  const response = record(read('cloudformation', 'describe-stacks', ['--stack-name', stackName]));
+  let response: Record<string, unknown>;
+  try {
+    response = record(read('cloudformation', 'describe-stacks', ['--stack-name', stackName]));
+  } catch (error) {
+    if (error instanceof SandboxStackNotFound) return null;
+    throw error;
+  }
   const stack = unique(records(response['Stacks']), 'Sandbox stack is missing or ambiguous.');
   const stackId = text(stack['StackId']);
   if (
@@ -114,12 +122,34 @@ export function checkSandboxInfrastructure(
   const instances = record(read('ec2', 'describe-instances', ['--instance-ids', instanceId]));
   const found = records(instances['Reservations']).flatMap((entry) => records(entry['Instances']));
   const instance = unique(found, 'Sandbox instance is missing or ambiguous.');
-  if (
-    instance['InstanceId'] !== instanceId ||
-    record(instance['State'])['Name'] !== 'running' ||
-    instance['PublicIpAddress'] !== publicIp
-  ) {
+  if (instance['InstanceId'] !== instanceId) {
+    throw new Error('Sandbox instance identity is unexpected.');
+  }
+  const instanceState = record(instance['State'])['Name'];
+  if (instanceState === 'stopped' || instanceState === 'stopping') return null;
+  if (instanceState !== 'running' || instance['PublicIpAddress'] !== publicIp) {
     throw new Error('Sandbox instance identity, public IP, or status is unexpected.');
+  }
+  const databases = record(
+    read('rds', 'describe-db-instances', ['--db-instance-identifier', databaseId]),
+  );
+  const database = unique(
+    records(databases['DBInstances']),
+    'Sandbox database is missing or ambiguous.',
+  );
+  if (database['DBInstanceIdentifier'] !== databaseId || database['PubliclyAccessible'] !== false) {
+    throw new Error('Sandbox database identity or network scope is unexpected.');
+  }
+  if (database['DBInstanceStatus'] === 'stopped' || database['DBInstanceStatus'] === 'stopping') {
+    return null;
+  }
+  const databaseEndpoint = record(database['Endpoint']);
+  if (
+    database['DBInstanceStatus'] !== 'available' ||
+    databaseEndpoint['Address'] !== endpoint ||
+    String(databaseEndpoint['Port']) !== port
+  ) {
+    throw new Error('Sandbox database identity, availability, or network scope is unexpected.');
   }
   const managed = record(
     read('ssm', 'describe-instance-information', [
@@ -133,23 +163,6 @@ export function checkSandboxInfrastructure(
   );
   if (agent['InstanceId'] !== instanceId || agent['PingStatus'] !== 'Online') {
     throw new Error('Sandbox SSM agent is not online.');
-  }
-  const databases = record(
-    read('rds', 'describe-db-instances', ['--db-instance-identifier', databaseId]),
-  );
-  const database = unique(
-    records(databases['DBInstances']),
-    'Sandbox database is missing or ambiguous.',
-  );
-  const databaseEndpoint = record(database['Endpoint']);
-  if (
-    database['DBInstanceIdentifier'] !== databaseId ||
-    database['DBInstanceStatus'] !== 'available' ||
-    database['PubliclyAccessible'] !== false ||
-    databaseEndpoint['Address'] !== endpoint ||
-    String(databaseEndpoint['Port']) !== port
-  ) {
-    throw new Error('Sandbox database identity, availability, or network scope is unexpected.');
   }
   const repositories = record(
     read('ecr', 'describe-repositories', ['--repository-names', repositoryName]),

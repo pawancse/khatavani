@@ -1,4 +1,4 @@
-import { AwsRead, checkSandboxInfrastructure } from '../lib/sandbox-preflight';
+import { AwsRead, checkSandboxInfrastructure, SandboxStackNotFound } from '../lib/sandbox-preflight';
 
 const account = '000000000000';
 const role = `arn:aws:iam::${account}:role/sandbox/read-role`;
@@ -58,6 +58,7 @@ function fixture() {
     Endpoint: { Address: endpoint, Port: 5432 },
   };
   const agent = { InstanceId: instanceId, PingStatus: 'Online' };
+  const instance = { InstanceId: instanceId, PublicIpAddress: publicIp, State: { Name: 'running' } };
   const responses: Record<string, unknown> = {
     'sts:get-caller-identity': {
       Account: account,
@@ -67,7 +68,7 @@ function fixture() {
     'cloudformation:list-stack-resources': { StackResourceSummaries: resources },
     'ec2:describe-instances': {
       Reservations: [{
-        Instances: [{ InstanceId: instanceId, PublicIpAddress: publicIp, State: { Name: 'running' } }],
+        Instances: [instance],
       }],
     },
     'ssm:describe-instance-information': { InstanceInformationList: [agent] },
@@ -80,7 +81,7 @@ function fixture() {
     if (!(key in responses)) throw new Error(`Unexpected AWS request ${key}`);
     return responses[key];
   });
-  return { read, outputs, resources, stack, database, agent, responses };
+  return { read, outputs, resources, stack, database, agent, instance, responses };
 }
 
 describe('read-only sandbox discovery', () => {
@@ -100,8 +101,8 @@ describe('read-only sandbox discovery', () => {
       'cloudformation:describe-stacks',
       'cloudformation:list-stack-resources',
       'ec2:describe-instances',
-      'ssm:describe-instance-information',
       'rds:describe-db-instances',
+      'ssm:describe-instance-information',
       'ecr:describe-repositories',
       'dynamodb:describe-table',
     ]);
@@ -145,6 +146,37 @@ describe('read-only sandbox discovery', () => {
     expect(() => checkSandboxInfrastructure(read, role)).toThrow('not online');
   });
 
+  it('reports an absent sandbox stack as not running after verifying the account', () => {
+    const { read } = fixture();
+    read.mockImplementationOnce(() => ({
+      Account: account,
+      Arn: `arn:aws:sts::${account}:assumed-role/read-role/example-session`,
+    })).mockImplementationOnce(() => { throw new SandboxStackNotFound('missing'); });
+    expect(checkSandboxInfrastructure(read, role)).toBeNull();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports stopped compute or database as not running without treating unknown states as stopped', () => {
+    for (const state of ['stopped', 'stopping']) {
+      const compute = fixture();
+      compute.instance.State.Name = state;
+      expect(checkSandboxInfrastructure(compute.read, role)).toBeNull();
+      expect(compute.read).not.toHaveBeenCalledWith('ssm', expect.anything(), expect.anything());
+
+      const database = fixture();
+      database.database.DBInstanceStatus = state;
+      expect(checkSandboxInfrastructure(database.read, role)).toBeNull();
+      expect(database.read).not.toHaveBeenCalledWith('ecr', expect.anything(), expect.anything());
+    }
+    const unknown = fixture();
+    unknown.instance.State.Name = 'pending';
+    expect(() => checkSandboxInfrastructure(unknown.read, role)).toThrow('status');
+    const publicDatabase = fixture();
+    publicDatabase.database.PubliclyAccessible = true;
+    publicDatabase.database.DBInstanceStatus = 'stopped';
+    expect(() => checkSandboxInfrastructure(publicDatabase.read, role)).toThrow('network scope');
+  });
+
   it('rejects a public IP that no longer matches the running instance', () => {
     const { read, outputs } = fixture();
     const ip = outputs.find(
@@ -155,12 +187,12 @@ describe('read-only sandbox discovery', () => {
     expect(() => checkSandboxInfrastructure(read, role)).toThrow('public IP');
   });
 
-  it('rejects a public or unavailable database', () => {
+  it('rejects a public or unexpectedly unavailable database', () => {
     const { read, database } = fixture();
     database.PubliclyAccessible = true;
     expect(() => checkSandboxInfrastructure(read, role)).toThrow('database');
     database.PubliclyAccessible = false;
-    database.DBInstanceStatus = 'stopped';
+    database.DBInstanceStatus = 'failed';
     expect(() => checkSandboxInfrastructure(read, role)).toThrow('database');
   });
 

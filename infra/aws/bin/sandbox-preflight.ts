@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { checkSandboxInfrastructure, AwsRead } from '../lib/sandbox-preflight';
-import { region } from '../lib/sandbox-cost';
+import { checkSandboxInfrastructure, AwsRead, SandboxStackNotFound } from '../lib/sandbox-preflight';
+import { region, stackName } from '../lib/sandbox-cost';
 
 export function main(args: readonly string[] = []): void {
-  if (args.length !== 0 && (args.length !== 2 || args[0] !== '--output' || !args[1]?.trim())) {
-    throw new Error('Usage: sandbox:preflight [--output PRIVATE_FILE]');
+  const statusOnly = args.length === 1 && args[0] === '--status';
+  if (!statusOnly && args.length !== 0 && (args.length !== 2 || args[0] !== '--output' || !args[1]?.trim())) {
+    throw new Error('Usage: sandbox:preflight [--status | --output PRIVATE_FILE]');
   }
   const outputPath = args[1];
   const role = process.env['SANDBOX_READ_ROLE_ARN'] ?? '';
@@ -17,6 +18,15 @@ export function main(args: readonly string[] = []): void {
       { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 },
     );
     if (result.error || result.status !== 0) {
+      if (
+        !result.error &&
+        service === 'cloudformation' &&
+        operation === 'describe-stacks' &&
+        result.stderr?.trim() ===
+          `An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id ${stackName} does not exist`
+      ) {
+        throw new SandboxStackNotFound('Sandbox stack does not exist.');
+      }
       throw new Error(
         `AWS ${service} ${operation} failed; verify read permissions and target status.`,
       );
@@ -31,6 +41,15 @@ export function main(args: readonly string[] = []): void {
     }
   };
   const resources = checkSandboxInfrastructure(read, role);
+  if (statusOnly) {
+    process.stdout.write(resources ? 'ready\n' : 'not-running\n');
+    return;
+  }
+  if (!resources) {
+    if (outputPath) throw new Error('Sandbox is not running; no discovery output was written.');
+    process.stdout.write('Sandbox is not running; deployment and post-deployment checks must be skipped.\n');
+    return;
+  }
   if (outputPath) {
     try {
       writeFileSync(outputPath, `${JSON.stringify(resources)}\n`, {

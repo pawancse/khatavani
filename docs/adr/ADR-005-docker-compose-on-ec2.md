@@ -1,5 +1,8 @@
 # ADR-005: Shared EC2 t2.micro with Sequential Docker Compose Stages
 
+> Historical design: the shared-host deployment is disabled. Dev and prod
+> deployment are placeholders; the isolated sandbox uses a separate bundle.
+
 **Date:** 2024-12
 **Status:** Accepted
 **Deciders:** Pawan (Founder / Solo Developer)
