@@ -1,4 +1,5 @@
 import copy
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,9 +13,87 @@ from test_sandbox_runtime_config import ENDPOINT, VALUES, payload
 
 REPOSITORY = "123456789012.dkr.ecr.us-east-2.amazonaws.com/khatavani-api-sandbox"
 IMAGE = REPOSITORY + "@sha256:" + "a" * 64
+ADMIN_URL = VALUES["DATABASE_URL"].replace("synthetic:secret@", "sandbox_admin:admin-secret@")
+
+
+def bootstrap_payload():
+    result = payload()
+    for item in result["Parameters"]:
+        if item["Name"].endswith("/DATABASE_URL"):
+            item["Value"] = VALUES["DATABASE_URL"].replace("synthetic:secret@", "synthetic:" + "a" * 48 + "@")
+        elif item["Name"].endswith("/KEYCLOAK_DB_PASSWORD"):
+            item["Value"] = "b" * 48
+    return result
 
 
 class SandboxDatabaseTest(unittest.TestCase):
+    def test_bootstraps_fresh_database_with_separate_roles_and_private_passwords(self):
+        response = subprocess.CompletedProcess([], 0, b"", b"")
+        with tempfile.TemporaryDirectory() as directory:
+            ca = Path(directory) / "ca.pem"
+            ca.write_text("synthetic")
+            with patch.dict(os.environ, {"DOCKER_HOST": "tcp://untrusted", "AWS_SECRET_ACCESS_KEY": "private"}), \
+                    patch.object(database.subprocess, "run", return_value=response) as run:
+                database.bootstrap_database(bootstrap_payload(), ENDPOINT, 5432, ADMIN_URL, REPOSITORY, IMAGE, ca)
+        run.assert_called_once()
+        command = run.call_args.args[0]
+        self.assertEqual(command[:3], ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"])
+        sql = run.call_args.kwargs["input"].decode()
+        self.assertIn('CREATE ROLE "synthetic" LOGIN', sql)
+        self.assertIn('CREATE ROLE "keycloak_synthetic" LOGIN', sql)
+        self.assertIn('CREATE SCHEMA keycloak AUTHORIZATION "keycloak_synthetic"', sql)
+        self.assertIn("Sandbox database is not fresh", sql)
+        self.assertIn("Sandbox database roles already exist", sql)
+        self.assertIn("standard_conforming_strings = on", sql)
+        self.assertNotIn("b" * 48, " ".join(command))
+        self.assertNotIn("admin-secret", " ".join(command))
+        self.assertEqual(run.call_args.kwargs["env"]["DATABASE_URL"], ADMIN_URL)
+        self.assertNotIn("DOCKER_HOST", run.call_args.kwargs["env"])
+        self.assertNotIn("AWS_SECRET_ACCESS_KEY", run.call_args.kwargs["env"])
+        self.assertIn("BEGIN;", sql)
+        self.assertIn("COMMIT;", sql)
+
+    def test_bootstrap_rejects_bad_roles_targets_and_admin_before_running(self):
+        bad_user = bootstrap_payload()
+        next(item for item in bad_user["Parameters"] if item["Name"].endswith("DATABASE_URL"))["Value"] = \
+            VALUES["DATABASE_URL"].replace("synthetic:secret@", "bad-name:" + "a" * 48 + "@")
+        bad_password = bootstrap_payload()
+        next(item for item in bad_password["Parameters"] if item["Name"].endswith("DATABASE_URL"))["Value"] = \
+            VALUES["DATABASE_URL"].replace("synthetic:secret@", "synthetic:%0A@")
+        injection = bootstrap_payload()
+        next(item for item in injection["Parameters"] if item["Name"].endswith("/KEYCLOAK_DB_PASSWORD"))["Value"] = \
+            "malicious'\\password"
+        with tempfile.TemporaryDirectory() as directory:
+            ca = Path(directory) / "ca.pem"
+            ca.write_text("synthetic")
+            cases = [
+                (bad_user, ADMIN_URL),
+                (bad_password, ADMIN_URL),
+                (injection, ADMIN_URL),
+                (bootstrap_payload(), VALUES["DATABASE_URL"]),
+                (bootstrap_payload(), ADMIN_URL.replace(ENDPOINT, "other.test")),
+            ]
+            for case_payload, admin_url in cases:
+                with self.subTest(admin_url=admin_url), patch.object(database.subprocess, "run") as run:
+                    with self.assertRaises(ValueError):
+                        database.bootstrap_database(case_payload, ENDPOINT, 5432, admin_url, REPOSITORY, IMAGE, ca)
+                    run.assert_not_called()
+
+    def test_bootstrap_failure_and_timeout_require_private_investigation(self):
+        errors = [
+            subprocess.CompletedProcess([], 1, b"", b"private details"),
+            subprocess.TimeoutExpired("docker", 900),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            ca = Path(directory) / "ca.pem"
+            ca.write_text("synthetic")
+            for error in errors:
+                run_args = {"side_effect": error} if isinstance(error, Exception) else {"return_value": error}
+                with self.subTest(error=type(error).__name__), patch.object(database.subprocess, "run", **run_args):
+                    with self.assertRaises(ValueError) as caught:
+                        database.bootstrap_database(bootstrap_payload(), ENDPOINT, 5432, ADMIN_URL, REPOSITORY, IMAGE, ca)
+                    self.assertNotIn("private details", str(caught.exception))
+
     def test_runs_schema_setup_then_migrations_with_private_verified_connections(self):
         response = subprocess.CompletedProcess([], 0, b"", b"")
         with tempfile.TemporaryDirectory() as directory:

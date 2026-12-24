@@ -28,8 +28,8 @@ target a separate `keycloak` schema in the sandbox database. The database
 preparation component is designed to create that schema using the configured
 Keycloak DB user, reject an existing schema owned by another user, and apply
 committed Prisma migrations using the immutable API image. Container-level
-validation has not run locally. The Keycloak DB user needs
-permission to create a schema on first deployment; credentials and privileges
+validation has not run locally. If the schema has not already been created,
+the Keycloak DB user needs permission to create it; credentials and privileges
 must be configured privately. The component is not connected to a deployment
 runner. It requires independently verified synthetic resources, a trusted RDS
 CA file readable by the API image user, and an assessment of pending migrations
@@ -37,6 +37,17 @@ for data-loss risk before execution. Neither database setup nor migrations are
 performed by Compose. A timeout does not prove that the database command has
 stopped; investigate its state before retrying. Do not automatically reverse
 migrations.
+An initial-role bootstrap component can instead create separate API and
+Keycloak login roles and a Keycloak-owned schema in one transaction on a
+fresh database. It refuses existing target roles, a Keycloak schema or public
+relations and does not reset existing passwords. Role passwords must be
+32-128 URL-safe alphanumeric, underscore or hyphen characters, generated
+privately with a cryptographically secure random generator. Its administrator connection
+must use a separately verified sandbox database and a distinct privileged
+user. The component is not connected to a runner; independently verify the
+target, exclusively synthetic scope, credentials, permissions and migration
+safety before any approved execution. A failure or timeout must be reconciled
+before retrying. It must not be used to adopt or modify existing databases.
 Both database connections require verified TLS and an explicitly supplied,
 trusted RDS CA bundle mounted read-only into the API and Keycloak containers.
 The configuration validator accepts only SecureString parameters named
