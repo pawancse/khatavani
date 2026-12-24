@@ -43,6 +43,10 @@ Apply the relevant role's responsibilities and closeout requirements from
   gate below.
   Sandbox AWS workflows use the protected `sandbox` GitHub environment,
   restricted to `develop`, with short-lived, least-privilege OIDC roles.
+  For owner-operated sandbox deployment steps, use the operator's privately
+  selected AWS profile and target only independently verified existing
+  sandbox resources. Do not commit profile names or credentials, substitute
+  long-lived credentials for the workflow role, or bypass approval gates.
   Target `api.sandbox.khatavani.in` through a persistent API-only CloudFront
   distribution; preserve the direct `sandbox.khatavani.in` Pages route.
   The edge forwards the viewer Host and all paths without caching; the
