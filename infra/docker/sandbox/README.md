@@ -24,7 +24,9 @@ run's artifact, verifies its checksums and image identity, and compares the
 runtime bundle with the checked-out commit. A confirmed missing sandbox stack
 or stopped sandbox instance or database skips the handoff; access failures,
 unexpected states and mismatched resources fail the check. It does not publish
-or deploy. Any future deployment and post-deployment checks must also depend on
+or deploy. An unregistered or offline sandbox SSM agent also skips the
+handoff; ambiguous identities and unexpected statuses remain errors.
+Any future deployment and post-deployment checks must also depend on
 the readiness result, run only after an eligible merged change, and never run
 the private provisioning or teardown commands.
 The owner prepares cost estimates offline. Handoff does not calculate an

@@ -157,13 +157,12 @@ export function checkSandboxInfrastructure(
       `Key=InstanceIds,Values=${instanceId}`,
     ]),
   );
-  const agent = unique(
-    records(managed['InstanceInformationList']),
-    'Sandbox SSM agent is not registered.',
-  );
-  if (agent['InstanceId'] !== instanceId || agent['PingStatus'] !== 'Online') {
-    throw new Error('Sandbox SSM agent is not online.');
-  }
+  const agents = records(managed['InstanceInformationList']);
+  if (agents.length === 0) return null;
+  const agent = unique(agents, 'Sandbox SSM agent identity is ambiguous.');
+  if (agent['InstanceId'] !== instanceId) throw new Error('Sandbox SSM agent identity is unexpected.');
+  if (agent['PingStatus'] === 'ConnectionLost' || agent['PingStatus'] === 'Inactive') return null;
+  if (agent['PingStatus'] !== 'Online') throw new Error('Sandbox SSM agent status is unexpected.');
   const repositories = record(
     read('ecr', 'describe-repositories', ['--repository-names', repositoryName]),
   );

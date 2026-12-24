@@ -52,6 +52,8 @@ Apply the relevant role's responsibilities and closeout requirements from
   A scoped SSM document alone does not constrain a deployment identity if it
   executes scripts or configuration that identity can replace. Require an
   independent trust check for executable deployment content before running it.
+  Skip sandbox CD when discovery confirms infrastructure is unavailable;
+  fail on denied reads, ambiguous identities, or unexpected states.
   Target `api.sandbox.khatavani.in` through a persistent API-only CloudFront
   distribution; preserve the direct `sandbox.khatavani.in` Pages route.
   The edge forwards the viewer Host and all paths without caching; the

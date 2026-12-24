@@ -140,10 +140,29 @@ describe('read-only sandbox discovery', () => {
     expect(() => checkSandboxInfrastructure(read, role)).toThrow('identity or status');
   });
 
-  it('fails when the instance is not available through Systems Manager', () => {
-    const { read, agent } = fixture();
-    agent.PingStatus = 'ConnectionLost';
-    expect(() => checkSandboxInfrastructure(read, role)).toThrow('not online');
+  it('skips deployment when the sandbox agent is absent or offline', () => {
+    const absent = fixture();
+    absent.responses['ssm:describe-instance-information'] = { InstanceInformationList: [] };
+    expect(checkSandboxInfrastructure(absent.read, role)).toBeNull();
+    for (const status of ['ConnectionLost', 'Inactive']) {
+      const { read, agent } = fixture();
+      agent.PingStatus = status;
+      expect(checkSandboxInfrastructure(read, role)).toBeNull();
+    }
+  });
+
+  it('fails on ambiguous, mismatched, or unknown agent state', () => {
+    const duplicate = fixture();
+    duplicate.responses['ssm:describe-instance-information'] = {
+      InstanceInformationList: [duplicate.agent, duplicate.agent],
+    };
+    expect(() => checkSandboxInfrastructure(duplicate.read, role)).toThrow('ambiguous');
+    const mismatch = fixture();
+    mismatch.agent.InstanceId = 'i-11111111111111111';
+    expect(() => checkSandboxInfrastructure(mismatch.read, role)).toThrow('identity');
+    const unknown = fixture();
+    unknown.agent.PingStatus = 'Unexpected';
+    expect(() => checkSandboxInfrastructure(unknown.read, role)).toThrow('status');
   });
 
   it('reports an absent sandbox stack as not running after verifying the account', () => {
