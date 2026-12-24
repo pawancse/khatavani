@@ -47,10 +47,8 @@ Apply the relevant role's responsibilities and closeout requirements from
   selected AWS profile and target only independently verified existing
   sandbox resources. Do not commit profile names or credentials, substitute
   long-lived credentials for the workflow role, or bypass approval gates.
-  Present sandbox deployment estimates as a 730-hour gross monthly total,
-  including explicit usage assumptions and unknown costs, and compare them
-  with the owner's $50 threshold. The owner monitors the AWS bill; neither
-  monitoring nor an estimate is a spending cap or replaces required approvals.
+  The owner prepares deployment estimates offline and monitors the AWS bill;
+  neither monitoring nor an estimate replaces required approvals.
   A scoped SSM document alone does not constrain a deployment identity if it
   executes scripts or configuration that identity can replace. Require an
   independent trust check for executable deployment content before running it.
@@ -120,6 +118,9 @@ for decisions that require their approval, including legal/accounting sign-off,
 breaking API versioning, and data-loss risks. When asking, give the necessary
 context, concrete options, trade-offs, and a recommended default; do not ask
 the same question twice.
+
+Ask for explicit owner approval before adding any backup or infrastructure,
+including urgent or seemingly essential additions; never skip this gate.
 
 Before any cost-impacting AWS write or deployment, inspect available account
 usage and free-tier eligibility, present the proposed resources, region, costs,
