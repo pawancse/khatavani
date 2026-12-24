@@ -13,7 +13,7 @@ import sandbox_image_publish as publish
 
 ACCOUNT = "000000000000"
 ROLE = f"arn:aws:iam::{ACCOUNT}:role/sandbox/deploy"
-ROLE_ID = "AROAABCDEFGHIJKLMNOP"
+ROLE_ID = "synthetic_role_id_001"
 REPOSITORY = f"{ACCOUNT}.dkr.ecr.us-east-2.amazonaws.com/khatavani-api-sandbox"
 COMMIT = "a" * 40
 IMAGE_ID = "sha256:" + "b" * 64
@@ -112,7 +112,7 @@ class SandboxImagePublishTest(unittest.TestCase):
     def test_rejects_role_path_and_session_id_mismatches_before_loading_image(self):
         for role, identity in (
             ({"Role": {"Arn": f"arn:aws:iam::{ACCOUNT}:role/other/deploy", "RoleId": ROLE_ID}}, self.identity),
-            (self.role, {**self.identity, "UserId": "AROAQRSTUVWXYZABCDEF:session"}),
+            (self.role, {**self.identity, "UserId": "different_synthetic_role_id:session"}),
             (self.role, {**self.identity, "UserId": f"{ROLE_ID}:different-session"}),
         ):
             with self.subTest(role=role, identity=identity):
