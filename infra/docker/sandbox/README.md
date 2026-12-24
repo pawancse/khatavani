@@ -23,8 +23,27 @@ unexpected states and mismatched resources fail the check. It does not publish
 or deploy. Any future deployment and post-deployment checks must also depend on
 the readiness result, run only after an eligible merged change, and never run
 the private provisioning or teardown commands.
+The handoff also checks a 730-hour sandbox monthly planning scenario and
+stops when its estimated total reaches $50. Run it locally with
+`npm --prefix infra/aws run sandbox:deployment-estimate`. The default
+additional usage estimate is $2.3989: DynamoDB $0.25, S3 $0.032, Lambda
+$0.0169, CloudWatch $0.53, CloudFront $1.37 and ECR $0.20. These are
+illustrative assumptions, not measured usage. An operator can supply a
+revised combined monthly usage estimate with `-- --monthly-usage-usd AMOUNT`;
+it must exclude the baseline to avoid double counting. The workflow uses the
+default unless the repository variable `SANDBOX_MONTHLY_USAGE_USD` supplies a
+revised combined amount. Invalid amounts stop the handoff. Pricing is a dated
+snapshot and backups, DNS, transfers,
+other usage and taxes remain unknown. Passing this check does not establish
+current account costs, cap spending, authorize a deployment, or replace
+required approvals. The future deployment job must depend on successful
+handoff and its separately verified prerequisites.
 The sandbox image publisher validates the artifact, commit label, assumed
-sandbox role and returned ECR digest. It is not yet connected to a deployment
+sandbox role and returned ECR digest. Before loading or pushing an image, it
+requires `iam:GetRole` for the expected role and checks its full ARN and unique
+role ID against the active STS session. This identifies the role but does not
+verify its effective permissions, trust policy, or indirect instance access.
+It is not yet connected to a deployment
 workflow; do not invoke it without verified resource ownership and the
 protected deployment approval.
 Parameter Store must supply the

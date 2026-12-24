@@ -47,6 +47,13 @@ Apply the relevant role's responsibilities and closeout requirements from
   selected AWS profile and target only independently verified existing
   sandbox resources. Do not commit profile names or credentials, substitute
   long-lived credentials for the workflow role, or bypass approval gates.
+  Present sandbox deployment estimates as a 730-hour gross monthly total,
+  including explicit usage assumptions and unknown costs, and compare them
+  with the owner's $50 threshold. The owner monitors the AWS bill; neither
+  monitoring nor an estimate is a spending cap or replaces required approvals.
+  A scoped SSM document alone does not constrain a deployment identity if it
+  executes scripts or configuration that identity can replace. Require an
+  independent trust check for executable deployment content before running it.
   Target `api.sandbox.khatavani.in` through a persistent API-only CloudFront
   distribution; preserve the direct `sandbox.khatavani.in` Pages route.
   The edge forwards the viewer Host and all paths without caching; the

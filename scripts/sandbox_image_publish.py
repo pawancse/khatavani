@@ -16,6 +16,10 @@ SHA = re.compile(r"sha256:[0-9a-f]{64}\Z")
 ROLE = re.compile(r"arn:aws:iam::([0-9]{12}):role/(?:[A-Za-z0-9+=,.@_-]+/)*([A-Za-z0-9+=,.@_-]+)\Z")
 
 
+class RoleSecurityError(ValueError):
+    pass
+
+
 def command(args, *, env=None, data=None):
     try:
         result = subprocess.run(
@@ -69,15 +73,32 @@ def publish(args):
         args.role, args.repository, args.commit, args.run_id, args.attempt,
         args.archive, args.checksum, args.image_id,
     )
-    identity = checked_json(command([
-        "aws", "sts", "get-caller-identity", "--region", REGION, "--output", "json", "--no-cli-pager",
-    ]))
+    try:
+        identity = checked_json(command([
+            "aws", "sts", "get-caller-identity", "--region", REGION, "--output", "json", "--no-cli-pager",
+        ]))
+    except (OSError, ValueError) as error:
+        raise RoleSecurityError("AWS deployment identity could not be verified.") from error
     expected_prefix = f"arn:aws:sts::{account}:assumed-role/{role_name}/"
     if not isinstance(identity, dict) or identity.get("Account") != account \
             or not isinstance(identity.get("Arn"), str) \
             or not identity["Arn"].startswith(expected_prefix) \
             or identity["Arn"] == expected_prefix:
-        raise ValueError("AWS identity does not match the sandbox deployment role.")
+        raise RoleSecurityError("AWS identity does not match the sandbox deployment role.")
+    try:
+        role_response = checked_json(command([
+            "aws", "iam", "get-role", "--role-name", role_name,
+            "--region", REGION, "--output", "json", "--no-cli-pager",
+        ]))
+    except (OSError, ValueError) as error:
+        raise RoleSecurityError("AWS deployment role could not be verified.") from error
+    role = role_response.get("Role") if isinstance(role_response, dict) else None
+    role_id = role.get("RoleId") if isinstance(role, dict) else None
+    session_name = identity["Arn"][len(expected_prefix):]
+    if not isinstance(role, dict) or role.get("Arn") != args.role \
+            or not isinstance(role_id, str) or not re.fullmatch(r"[A-Za-z0-9_]{16,128}", role_id) \
+            or identity.get("UserId") != f"{role_id}:{session_name}":
+        raise RoleSecurityError("AWS role metadata does not match the active deployment session.")
 
     image = f"khatavani-api:{args.commit}"
     command(["docker", "image", "load", "--input", str(args.archive)])
@@ -137,6 +158,9 @@ def main():
         except (OSError, ValueError, UnicodeDecodeError):
             args.output.unlink()
             raise
+    except RoleSecurityError:
+        print("Security risk: sandbox deployment role identity could not be verified; publication blocked.", file=sys.stderr)
+        return 1
     except (OSError, ValueError, UnicodeDecodeError):
         print("Sandbox image publication failed; verify the protected role, artifact and ECR access.", file=sys.stderr)
         return 1

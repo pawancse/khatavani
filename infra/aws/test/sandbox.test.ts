@@ -9,6 +9,7 @@ import {
   teardown,
 } from '../lib/sandbox-lifecycle';
 import {
+  deploymentEstimate,
   estimate,
   formatUsd,
   hash,
@@ -74,6 +75,32 @@ function dependencies(): { cloud: jest.Mocked<Cloud>; store: jest.Mocked<Store> 
 }
 
 describe('sandbox cost estimation', () => {
+  it('compares the 730-hour sandbox scenario with $50 using exact USD amounts', () => {
+    const scenario = deploymentEstimate(template, '2.3989');
+    expect(scenario.report.hours).toBe(730);
+    expect(scenario.totalMicrousd).toBe('37312900');
+    expect(scenario.belowThreshold).toBe(true);
+    expect(deploymentEstimate(template, '15.085999').belowThreshold).toBe(true);
+    expect(deploymentEstimate(template, '15.086').belowThreshold).toBe(false);
+    expect(deploymentEstimate(template, '16').belowThreshold).toBe(false);
+    expect(() => deploymentEstimate(template, '-1')).toThrow('USD amount');
+    expect(() => deploymentEstimate(template, 'invalid')).toThrow('USD amount');
+  });
+
+  it('refuses a monthly deployment estimate if the sandbox compute or database is missing or duplicated', () => {
+    const changed = record(JSON.parse(JSON.stringify(template)));
+    const resources = record(changed['Resources']);
+    const database = Object.entries(resources).find(([, item]) =>
+      record(item)['Type'] === 'AWS::RDS::DBInstance',
+    );
+    if (!database) throw new Error('Test template is missing its database.');
+    delete resources[database[0]];
+    expect(() => deploymentEstimate(changed, '0')).toThrow('exactly one');
+    resources[database[0]] = database[1];
+    resources['DuplicateDatabase'] = database[1];
+    expect(() => deploymentEstimate(changed, '0')).toThrow('exactly one');
+  });
+
   it('prices the approved synthesized resources using exact micro-USD and identifies unknowns', () => {
     const cost = estimate(template, 176);
     expect(cost.baselineMicrousd).toBe('8417623');

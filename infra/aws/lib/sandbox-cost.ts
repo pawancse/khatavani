@@ -226,6 +226,28 @@ export function microusd(value: string): bigint {
   return BigInt(whole) * 1000000n + BigInt(fraction.padEnd(6, '0'));
 }
 
+export function deploymentEstimate(
+  template: unknown,
+  monthlyUsageUsd: string,
+): { report: CostReport; usageMicrousd: string; totalMicrousd: string; belowThreshold: boolean } {
+  const resources = Object.values(record(record(template)['Resources'])).map(record);
+  if (
+    resources.filter((resource) => resource['Type'] === 'AWS::EC2::Instance').length !== 1 ||
+    resources.filter((resource) => resource['Type'] === 'AWS::RDS::DBInstance').length !== 1
+  ) {
+    throw new Error('Sandbox deployment estimate requires exactly one EC2 instance and one RDS instance.');
+  }
+  const report = estimate(template, 730);
+  const usage = microusd(monthlyUsageUsd);
+  const total = BigInt(report.baselineMicrousd) + usage;
+  return {
+    report,
+    usageMicrousd: usage.toString(),
+    totalMicrousd: total.toString(),
+    belowThreshold: total < 50000000n,
+  };
+}
+
 export function runway(report: CostReport, balanceUsd: string, dailyHours: number): string {
   const daily = BigInt(estimateFromHourlyReport(report, dailyHours));
   return (microusd(balanceUsd) / daily).toString();

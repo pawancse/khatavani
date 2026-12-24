@@ -40,6 +40,10 @@ test('handoff validates this run\'s artifact after protected discovery without d
   assert.match(handoff, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/develop'/);
   assert.match(handoff, /needs: \[build, sandbox-discovery, sandbox-image\]/);
   assert.match(handoff, /needs\.sandbox-discovery\.outputs\.ready == 'true'/);
+  assert.match(handoff, /npm --prefix "infra\/aws" run sandbox:deployment-estimate/);
+  assert.match(handoff, /SANDBOX_MONTHLY_USAGE_USD: \$\{\{ vars\.SANDBOX_MONTHLY_USAGE_USD \}\}/);
+  assert.match(handoff, /--monthly-usage-usd "\$SANDBOX_MONTHLY_USAGE_USD"/);
+  assert.ok(handoff.indexOf('sandbox:deployment-estimate') < handoff.indexOf('Download this run'));
   assert.match(handoff, /name: sandbox-api-image-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/);
   assert.match(handoff, /sha256sum --check sandbox-api-image\.tar\.gz\.sha256 sandbox-runtime-bundle\.tar\.gz\.sha256/);
   assert.match(handoff, /docker image inspect --format '\{\{\.Id\}\}'/);

@@ -13,6 +13,7 @@ import sandbox_image_publish as publish
 
 ACCOUNT = "000000000000"
 ROLE = f"arn:aws:iam::{ACCOUNT}:role/sandbox/deploy"
+ROLE_ID = "AROAABCDEFGHIJKLMNOP"
 REPOSITORY = f"{ACCOUNT}.dkr.ecr.us-east-2.amazonaws.com/khatavani-api-sandbox"
 COMMIT = "a" * 40
 IMAGE_ID = "sha256:" + "b" * 64
@@ -37,7 +38,12 @@ class SandboxImagePublishTest(unittest.TestCase):
             attempt="1", archive=self.archive, checksum=self.checksum, image_id=self.image_id,
         )
         self.calls = []
-        self.identity = {"Account": ACCOUNT, "Arn": f"arn:aws:sts::{ACCOUNT}:assumed-role/deploy/session"}
+        self.identity = {
+            "Account": ACCOUNT,
+            "Arn": f"arn:aws:sts::{ACCOUNT}:assumed-role/deploy/session",
+            "UserId": f"{ROLE_ID}:session",
+        }
+        self.role = {"Role": {"Arn": ROLE, "RoleId": ROLE_ID}}
         self.loaded = [{"Id": IMAGE_ID, "Config": {"Labels": {"org.opencontainers.image.revision": COMMIT}}}]
         self.push_output = f"run-123-1: digest: {DIGEST} size: 100\n".encode()
         self.ecr = {"imageDetails": [{"imageDigest": DIGEST}]}
@@ -46,6 +52,8 @@ class SandboxImagePublishTest(unittest.TestCase):
         self.calls.append(args)
         if args[:2] == ["aws", "sts"]:
             return json.dumps(self.identity).encode()
+        if args[:3] == ["aws", "iam", "get-role"]:
+            return json.dumps(self.role).encode()
         if args[:3] == ["docker", "image", "inspect"]:
             return json.dumps(self.loaded).encode()
         if args[:3] == ["docker", "image", "push"]:
@@ -100,6 +108,54 @@ class SandboxImagePublishTest(unittest.TestCase):
         with patch.object(publish, "command", side_effect=self.fake_command):
             with self.assertRaises(ValueError):
                 publish.publish(self.args)
+
+    def test_rejects_role_path_and_session_id_mismatches_before_loading_image(self):
+        for role, identity in (
+            ({"Role": {"Arn": f"arn:aws:iam::{ACCOUNT}:role/other/deploy", "RoleId": ROLE_ID}}, self.identity),
+            (self.role, {**self.identity, "UserId": "AROAQRSTUVWXYZABCDEF:session"}),
+            (self.role, {**self.identity, "UserId": f"{ROLE_ID}:different-session"}),
+        ):
+            with self.subTest(role=role, identity=identity):
+                self.calls.clear()
+                self.role = role
+                self.identity = identity
+                with patch.object(publish, "command", side_effect=self.fake_command):
+                    with self.assertRaises(ValueError):
+                        publish.publish(self.args)
+                self.assertFalse(any(call[:3] == ["docker", "image", "load"] for call in self.calls))
+            self.role = {"Role": {"Arn": ROLE, "RoleId": ROLE_ID}}
+            self.identity = {
+                "Account": ACCOUNT,
+                "Arn": f"arn:aws:sts::{ACCOUNT}:assumed-role/deploy/session",
+                "UserId": f"{ROLE_ID}:session",
+            }
+
+    def test_denied_role_inspection_blocks_image_loading(self):
+        def denied(args, **kwargs):
+            if args[:3] == ["aws", "iam", "get-role"]:
+                raise ValueError("Access denied.")
+            return self.fake_command(args, **kwargs)
+
+        with patch.object(publish, "command", side_effect=denied):
+            with self.assertRaises(publish.RoleSecurityError):
+                publish.publish(self.args)
+        self.assertFalse(any(call[:3] == ["docker", "image", "load"] for call in self.calls))
+
+    def test_role_failure_is_reported_as_security_risk(self):
+        output = Path(self.directory.name) / "output"
+        arguments = [
+            "publish", "--role", ROLE, "--repository", REPOSITORY, "--commit", COMMIT,
+            "--run-id", "123", "--attempt", "1", "--archive", str(self.archive),
+            "--checksum", str(self.checksum), "--image-id", str(self.image_id),
+            "--output", str(output),
+        ]
+        stderr = io.StringIO()
+        with patch("sys.argv", arguments), patch.object(
+            publish, "publish", side_effect=publish.RoleSecurityError("unverified")
+        ), redirect_stderr(stderr):
+            self.assertEqual(publish.main(), 1)
+        self.assertIn("Security risk", stderr.getvalue())
+        self.assertFalse(output.exists())
 
     def test_existing_output_fails_before_publication(self):
         output = Path(self.directory.name) / "output"
